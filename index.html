@@ -238,6 +238,10 @@ function h(tag, a, kids) {
 function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } }
 if (BOOT.t) lsSet('examLastTeacher', BOOT.t);
+// A running exam is remembered in sessionStorage (this tab only), so a refresh resumes it instead of the home page.
+var LIVE_KEY = 'examLive';
+function liveGet() { try { var o = JSON.parse(sessionStorage.getItem(LIVE_KEY) || 'null'); return (o && o.t && o.code && o.sid && Date.now() - o.at < 8 * 3600 * 1000) ? o : null; } catch (e) { return null; } }
+function liveSet(o) { try { if (o) sessionStorage.setItem(LIVE_KEY, JSON.stringify(o)); else sessionStorage.removeItem(LIVE_KEY); } catch (e) { /* private mode */ } }
 // The exam code is never taken from the link: students must type it (the teacher shows it in class).
 var S = { t: BOOT.t || lsGet('examLastTeacher'), code: '', info: null, exam: null, qs: [], ans: {}, cur: 0,
   readLeft: {}, strikes: 0, events: [], flags: [], started: false, finished: false, paused: false,
@@ -434,7 +438,7 @@ function startWith(btn, err, name, sid, label) {
   var fsP = tryFS();   // must be called inside the click gesture
   fsP.then(function (ok) { S.fsOK = ok; return api('startExam', S.t, S.code, S.name, S.sid); })
     .then(beginExam)
-    .catch(function (e) { exitFS(); btn.disabled = false; btn.textContent = label; err.textContent = e.message; });
+    .catch(function (e) { exitFS(); btn.disabled = false; btn.textContent = label; err.textContent = e.message; if (/រួចហើយ/.test(e.message)) liveSet(null); });
 }
 
 function showJoin(msg) {
@@ -506,7 +510,10 @@ function exitFS() {
 // ---------------------------------------------------------------- exam start
 function beginExam(d) {
   if (d.student) { S.name = d.student.student_name; S.sid = d.student.student_id; }
-  S.exam = d.exam; S.qs = d.questions; S.ans = d.saved_answers || {}; S.cur = 0; S.readLeft = {}; S.strikes = Number(d.strikes) || 0; S.events = []; S.flags = [];
+  var prev = liveGet();
+  var local = (prev && prev.t === S.t && prev.code === S.code && prev.sid === S.sid && prev.ans) ? prev.ans : {};
+  S.exam = d.exam; S.qs = d.questions; S.ans = Object.assign({}, d.saved_answers || {}, local); S.cur = 0;
+  liveSet({ t: S.t, code: S.code, sid: S.sid, name: S.name, title: d.exam.title, ans: S.ans, at: (prev && prev.at) || Date.now() }); S.readLeft = {}; S.strikes = Number(d.strikes) || 0; S.events = []; S.flags = [];
   S.lastSaved = JSON.stringify(S.ans);
   if (S.strikes || Object.keys(S.ans).length) S.events.push({ t: 0, type: 'resume', detail: 'strikes ' + S.strikes + ', answers ' + Object.keys(S.ans).length });
   S.t0 = Date.now(); S.endAt = performance.now() + d.remaining_seconds * 1000;
@@ -689,7 +696,9 @@ function applyLock() {
 }
 
 // ---------------------------------------------------------------- answer widgets
-function setAns(q, v) { S.ans[q.id] = v; renderNav(); }
+function setAns(q, v) { S.ans[q.id] = v; renderNav(); keepLocal(); }
+// Answers are also copied to this tab every change, so a refresh loses nothing (server autosave runs every 30 s).
+function keepLocal() { var o = liveGet(); if (o && S.started && !S.finished) { o.ans = S.ans; liveSet(o); } }
 function optBtn(selected, label, text, onClick) {
   var b = h('button', { type: 'button', 'data-ans': '1', class: 'option' + (selected ? ' selected' : '') }, [
     h('span', { class: 'letter', text: label }),
@@ -750,7 +759,7 @@ function guardInput(el, q) {
     var now = performance.now(), delta = el.value.length - prevLen;
     if (delta >= 15 && now - lastT < 250) flag(q, 'burst', delta + ' chars');
     prevLen = el.value.length; lastT = now;
-    S.ans[q.id] = el.value; renderNav();
+    S.ans[q.id] = el.value; renderNav(); keepLocal();
   });
 }
 
@@ -847,7 +856,7 @@ function send(n) {
   });
 }
 function done(r) {
-  closeModal(); $('#wm').style.display = 'none'; S.started = false;
+  closeModal(); $('#wm').style.display = 'none'; S.started = false; liveSet(null);
   var kids = [h('div', { class: 'text-[13px] text-muted leading-relaxed', text: 'អរគុណ ' + S.name + '។ ចម្លើយរបស់អ្នកត្រូវបានកត់ត្រាហើយ។ អ្នកអាចបិទទំព័រនេះបាន។' })];
   if (r && r.show_score) kids.push(h('div', { class: 'scr' }, [h('b', { text: kh(r.score) }), h('span', { text: 'លើ ' + kh(r.max_score) + ' ពិន្ទុ' })]));
   else if (r && r.submitted) kids.push(h('div', { class: 'text-sm text-muted', text: 'ពិន្ទុនឹងត្រូវប្រកាសបន្ទាប់ពីគ្រូពិនិត្យរួច។' }));
@@ -884,8 +893,26 @@ document.addEventListener('keyup', function (e) {
 window.addEventListener('beforeunload', function (e) { if (S.started && !S.finished) { e.preventDefault(); e.returnValue = ''; } });
 window.addEventListener('resize', function () { clearTimeout(S.resizeT); S.resizeT = setTimeout(function () { if (S.started && !S.finished) drawQuestion(); }, 200); });
 
+// ---------------------------------------------------------------- resume after a refresh
+function showResume(o) {
+  var err = h('div', { class: 'text-rose-600 text-sm', text: '' });
+  var label = 'បន្តការប្រឡង';
+  var go = h('button', { class: BTN_P + ' w-full', text: label });
+  go.addEventListener('click', function () {
+    S.t = o.t; S.code = o.code; S.sid = o.sid; S.who = null;
+    startWith(go, err, o.name || '', o.sid, label);   // inside the tap, so fullscreen can be re-entered
+  });
+  mount(card([head('បន្តការប្រឡង', o.title || '', 'clock'), h('div', { class: 'space-y-4' }, [
+    h('div', { class: 'rounded-[14px] border border-line px-4 py-3 text-[13.5px]' }, [
+      h('div', { class: 'font-bold', text: o.name || '' }), h('div', { class: 'text-muted', text: 'ID ' + o.sid + ' · កូដប្រឡង ' + o.code })]),
+    h('p', { class: 'text-[13px] text-muted leading-relaxed', text: 'ទំព័រត្រូវបានផ្ទុកឡើងវិញ។ ចម្លើយដែលអ្នកបានឆ្លើយនៅតែមាន ហើយម៉ោងប្រឡងនៅតែដើរ។ សូមចុចបន្តភ្លាម។' }),
+    err, go,
+    h('button', { type: 'button', class: 'w-full text-sm text-muted hover:text-navy', text: 'មិនមែនខ្ញុំទេ / ចេញ', on: { click: function () { liveSet(null); showLanding(); } } })])]));
+}
+
 // ---------------------------------------------------------------- boot
-showLanding();
+var resumeLive = liveGet();
+if (resumeLive) showResume(resumeLive); else showLanding();
 })();
 </script>
 </body>

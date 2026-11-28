@@ -489,7 +489,10 @@ function boot() {
   api('initTeacher').then(function (me) {
     S.me = me;
     return reloadAll();
-  }).then(render).catch(function (e) {
+  }).then(function () {
+    S.routeReplace = true;          // restoring the page after a refresh must not add a history entry
+    if (!applyRoute(false)) render();
+  }).catch(function (e) {
     if (e.auth) return;   // signedOut() already shows the sign-in page
     clear(root);
     root.append(h('div', { class: 'min-h-screen flex items-center justify-center p-4' },
@@ -523,7 +526,49 @@ function render() {
   else if (S.view === 'editor') main.append(viewEditor());
   else if (S.view === 'results') main.append(viewResults());
   else if (S.view === 'grader') main.append(viewGrader());
+  syncRoute();
 }
+
+// ---------- The current page lives in the URL (#/exams, #/editor/<exam_id> …) ----------
+// so a refresh reopens the same page instead of the home page, and the phone's back button works.
+var ROUTE_TABS = ['home', 'exams', 'students', 'grading', 'results', 'settings', 'admin'];
+function currentRoute() {
+  if (S.view === 'editor' && S.ed) return 'editor/' + encodeURIComponent(S.ed.exam.exam_id);
+  if (S.view === 'results' && S.res) return 'results/' + encodeURIComponent(S.res.exam.exam_id);
+  if (S.view === 'grader' && S.gr) return 'grader/' + encodeURIComponent(S.gr.exam.exam_id);
+  return S.tab || 'home';
+}
+function syncRoute() {
+  var r = '#/' + currentRoute();
+  if (location.hash === r) { S.routeReplace = false; return; }
+  try {
+    if (S.routeReplace || !location.hash) history.replaceState(null, '', r);
+    else history.pushState(null, '', r);
+  } catch (e) { /* sandboxed iframe: ignore */ }
+  S.routeReplace = false;
+}
+function parseRoute() {
+  var m = String(location.hash || '').replace(/^#\/?/, '').split('/');
+  return { kind: m[0] || '', id: decodeURIComponent(m[1] || '') };
+}
+// Open the page named in the URL. Returns false when it names nothing usable (then the caller shows home).
+function applyRoute(fromBack) {
+  var r = parseRoute();
+  var ex = r.id ? S.exams.filter(function (e) { return e.exam_id === r.id; })[0] : null;
+  if (ex && r.kind === 'editor') { S.tab = 'exams'; openEditor(ex); return true; }
+  if (ex && r.kind === 'results') { S.tab = 'results'; openResults(ex); return true; }
+  if (ex && r.kind === 'grader') { S.tab = 'grading'; openGrader(ex); return true; }
+  if (ROUTE_TABS.indexOf(r.kind) >= 0 && (r.kind !== 'admin' || (S.me && S.me.is_admin))) {
+    if (fromBack) goList(r.kind); else { S.tab = r.kind; S.view = 'list'; render(); }
+    return true;
+  }
+  return false;
+}
+window.addEventListener('popstate', function () {
+  if (!S.me) return;
+  S.routeReplace = true;            // the URL already shows the page we are going to
+  if (!applyRoute(true)) goList('home');
+});
 function pendingTotal() { return S.exams.reduce(function (n, e) { return n + (e.pending_count || 0); }, 0); }
 function sideNav() {
   var pend = pendingTotal();
