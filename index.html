@@ -461,8 +461,7 @@ function landArt() {
         })),
         h('div', { class: 'pt-2 border-t border-line' }, rows.map(function (r) {
           return h('div', { class: 'flex items-center gap-3 text-[14px] py-1.5' }, [h('span', { class: 'land-av', text: r[0] }), h('span', { class: 'flex-1 text-muted', text: r[1] }), h('b', { text: r[2] + ' / ១០' })]);
-        }))]),
-      h('div', { class: 'land-ai' }, [h('span', { class: 'land-spark', text: '✦' }), h('div', null, [h('b', { class: 'block text-[14px]', text: 'AI ជួយបង្កើតសំណួរ' }), h('span', { class: 'text-[14px] text-muted', text: 'ពីមេរៀនរបស់គ្រូ ក្នុងពេលប៉ុន្មានវិនាទី' })])])])]);
+        }))])])]);   // (no AI promo here: this page is for students)
 }
 
 function loadInfo() { showLanding(); }
