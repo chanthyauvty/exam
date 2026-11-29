@@ -160,6 +160,8 @@ body{background:#f6f8fb!important}
 .tbar{display:flex;flex-wrap:wrap;gap:8px}
 @media (max-width:767px){.tbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 4px}.tbar::-webkit-scrollbar{display:none}.tbar>*{flex:none;white-space:nowrap}}
 .fab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:35;border-radius:99px;padding:12px 20px;box-shadow:0 12px 24px -10px rgba(15,42,74,.55)}
+.calm-title{font-size:28px;line-height:1.5;font-weight:700;margin:0;letter-spacing:-.2px}
+@media (min-width:768px){.calm-title{font-size:32px}}
 /* ---- Teacher sign-in (same look as the student landing page) ---- */
 .lg-page{min-height:100vh;display:flex;flex-direction:column;background:#f6f8fb;line-height:1.8}
 .lg-wrap{max-width:1140px;margin:0 auto;padding:0 20px;width:100%;box-sizing:border-box}
@@ -185,24 +187,6 @@ body{background:#f6f8fb!important}
 .lg-spin{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:lgspin .8s linear infinite}
 @keyframes lgspin{to{transform:rotate(360deg)}}
 .lg-foot{background:#fff;border-top:1px solid #e6eaf0;color:#5b6577;font-size:14px;padding:16px 0 calc(16px + env(safe-area-inset-bottom))}
-/* ---- Teacher dashboard (home) ---- */
-.db-title{font-size:30px;line-height:1.5;font-weight:700;margin:8px 0 0;letter-spacing:-.2px}
-@media (min-width:768px){.db-title{font-size:36px}}
-.db-kpi{display:flex;align-items:flex-start;gap:12px;text-align:left;background:#fff;border:1px solid #e6eaf0;border-radius:20px;padding:16px;box-shadow:0 12px 28px -24px rgba(15,42,74,.35);cursor:pointer;font:inherit;color:#0f2a4a;transition:border-color .15s,transform .15s}
-.db-kpi:hover{border-color:#c9d5e3;transform:translateY(-1px)}
-.db-kpi b{display:block;font-size:28px;line-height:1.2;font-weight:700}
-@media (min-width:640px){.db-kpi{padding:18px 20px}.db-kpi b{font-size:32px}}
-.db-ic{width:44px;height:44px;border-radius:13px;display:inline-flex;align-items:center;justify-content:center;flex:none}
-.db-ic svg{width:22px;height:22px}
-.db-ic.sm{width:38px;height:38px;border-radius:11px}.db-ic.sm svg{width:19px;height:19px}
-.ic-navy{background:#eef3f9}.ic-green{background:#e8f8f2}.ic-blue{background:#eaf2fb}.ic-amber{background:#fff4e5}
-.db-empty{padding:26px 8px;text-align:center;display:flex;flex-direction:column;align-items:center}
-.db-mini{height:34px;padding:0 12px;border-radius:10px;border:1px solid #d5dde8;background:#fff;font:inherit;font-size:13px;font-weight:600;color:#0f2a4a;cursor:pointer;white-space:nowrap}
-.db-mini:hover{background:#f5f7fa}
-.db-quick{display:flex;align-items:center;gap:12px;width:100%;padding:12px 2px;border:0;border-top:1px solid #eef2f6;background:none;font:inherit;color:#0f2a4a;cursor:pointer}
-.db-quick:first-child{border-top:0}
-.db-quick:hover b{text-decoration:underline}
-.db-link{display:flex;align-items:center;gap:10px;justify-content:space-between;background:#f6f8fb;border:1px solid #e6eaf0;border-radius:12px;padding:8px 8px 8px 14px;font-size:14px;color:#0f2a4a}
 /* ---- Teacher home (clean, landing-page style) ---- */
 .hm-pill{display:inline-flex;align-items:center;gap:8px;padding:5px 13px;border-radius:99px;background:#e8f8f2;color:#0f2a4a;font-size:12.5px;font-weight:600}
 .hm-pill i{width:7px;height:7px;border-radius:50%;background:#1fae82}
@@ -869,47 +853,31 @@ function examRow(e, actions) {
 }
 function emptyBox(text) { return h('div', { class: 'border border-dashed border-line rounded-xl p-6 text-center text-sm text-muted' }, text); }
 
-// "ថ្ងៃអាទិត្យ ទី២៩ វិច្ឆិកា ២០២៦" (Intl has no reliable Khmer locale on every phone)
-function khDate(d) {
-  var D = ['អាទិត្យ', 'ច័ន្ទ', 'អង្គារ', 'ពុធ', 'ព្រហស្បតិ៍', 'សុក្រ', 'សៅរ៍'];
-  var M = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
-  var k = function (n) { return String(n).replace(/[0-9]/g, function (x) { return '០១២៣៤៥៦៧៨៩'.charAt(+x); }); };
-  return 'ថ្ងៃ' + D[d.getDay()] + ' ទី' + k(d.getDate()) + ' ' + M[d.getMonth()] + ' ' + k(d.getFullYear());
-}
 function viewHome() {
-  // Dashboard: greeting + actions, 4 KPI cards, then two columns (work lists | quick actions + student link).
+  // Calm home: greeting + one button, one stats strip, "to do now", recent exams. Everything else lives in the tabs.
   var open = S.exams.filter(function (e) { return e.status === 'Open'; });
   var pend = pendingTotal();
   var subs = S.exams.reduce(function (n, e) { return n + (e.submission_count || 0); }, 0);
   var needs = S.exams.filter(function (e) { return e.pending_count > 0; });
-  var recent = S.exams.slice(-5).reverse();
+  var recent = S.exams.slice(-3).reverse();
   var me = S.me || {};
-  var wrap = h('div', { class: 'db space-y-6' });
+  var wrap = h('div', { class: 'max-w-3xl mx-auto space-y-7' });
 
-  var today = khDate(new Date());
-  var sub = !S.exams.length ? 'បង្កើតការប្រឡងដំបូងរបស់អ្នក ហើយចែករំលែកទៅសិស្សតាម QR។'
-    : open.length ? ('ថ្ងៃនេះមានការប្រឡង ' + open.length + ' កំពុងបើក' + (pend ? ' · រង់ចាំពិនិត្យ ' + pend : '') + '។')
-    : (pend ? ('មានចម្លើយ ' + pend + ' រង់ចាំការពិនិត្យរបស់អ្នក។') : 'មិនមានការប្រឡងកំពុងបើកទេ។ អ្នកអាចបើកការប្រឡងពីផ្ទាំង «ការប្រឡង»។');
-  wrap.append(h('div', { class: 'flex flex-wrap items-end justify-between gap-4' },
+  wrap.append(h('div', { class: 'flex flex-wrap items-center justify-between gap-3 pt-1' },
     h('div', { class: 'min-w-0' },
-      h('div', { class: 'flex flex-wrap items-center gap-2' }, h('span', { class: 'hm-pill' }, h('i'), me.school_name || 'ផ្ទាំងគ្រូ'), today ? h('span', { class: 'text-[14px] text-muted' }, today) : null),
-      h('h1', { class: 'db-title' }, 'សួស្តី ', h('span', { class: 'hm-hl' }, me.full_name || 'លោកគ្រូ អ្នកគ្រូ')),
-      h('p', { class: 'hm-sub' }, sub)),
-    h('div', { class: 'grid grid-cols-[1fr_auto] sm:flex gap-2.5 w-full sm:w-auto' },
-      btn('+ ការប្រឡងថ្មី', 'primary', function () { examModal(null); }, 'hm-btn'),
-      btn('+ ថតថ្មី', 'ghost', function () { folderModal(null); }, 'hm-btn'))));
+      h('h1', { class: 'calm-title' }, 'សួស្តី ', h('span', { class: 'hm-hl' }, me.full_name || 'លោកគ្រូ អ្នកគ្រូ')),
+      h('p', { class: 'hm-sub' }, me.school_name || 'ផ្ទាំងគ្រូ')),
+    btn('+ ការប្រឡងថ្មី', 'primary', function () { examModal(null); }, 'hm-btn w-full sm:w-auto')));
   if (window.appInstallSlot) wrap.append(window.appInstallSlot('md:hidden'));
 
-  var kpi = function (ic, tone, value, label, hint, onclick) {
-    return h('button', { type: 'button', class: 'db-kpi', onclick: onclick },
-      h('span', { class: 'db-ic ' + tone }, icon(ic)),
-      h('span', { class: 'min-w-0' }, h('b', null, String(value)), h('span', { class: 'block text-[14px] font-semibold text-navy-900' }, label), h('span', { class: 'block text-[12.5px] text-muted truncate' }, hint)));
+  var stat = function (value, label, tone, onclick) {
+    return h('button', { type: 'button', class: 'hm-stat', onclick: onclick }, h('b', { class: tone || '' }, String(value)), h('span', null, label));
   };
-  wrap.append(h('div', { class: 'grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4' },
-    kpi('exam', 'ic-navy', S.exams.length, 'ការប្រឡង', S.folders.length + ' ថតឯកសារ', function () { goList('exams'); }),
-    kpi('open', 'ic-green', open.length, 'កំពុងបើក', open.length ? 'សិស្សអាចចូលប្រឡងឥឡូវ' : 'មិនមាន', function () { goList('exams'); }),
-    kpi('students', 'ic-blue', subs, 'ការដាក់ឆ្លើយ', 'សរុបគ្រប់ការប្រឡង', function () { goList('results'); }),
-    kpi('clock', 'ic-amber', pend, 'រង់ចាំពិនិត្យ', pend ? 'ចុចដើម្បីដាក់ពិន្ទុ' : 'គ្មានការងារ', function () { goList('grading'); })));
+  wrap.append(h('div', { class: 'hm-card hm-stats' },
+    stat(S.exams.length, 'ការប្រឡង', '', function () { goList('exams'); }),
+    stat(open.length, 'កំពុងបើក', open.length ? 'text-[#11795a]' : '', function () { goList('exams'); }),
+    stat(subs, 'ការដាក់ឆ្លើយ', '', function () { goList('results'); }),
+    stat(pend, 'រង់ចាំពិនិត្យ', pend ? 'text-[#b45309]' : '', function () { goList('grading'); })));
 
   if (!S.exams.length) {
     var step = function (n, t, d) {
@@ -917,53 +885,27 @@ function viewHome() {
         h('span', { class: 'hm-num' }, n),
         h('div', null, h('div', { class: 'font-semibold' }, t), h('div', { class: 'text-sm text-muted' }, d)));
     };
-    wrap.append(hmSection('ចាប់ផ្ដើមយ៉ាងដូចម្ដេច?', null, h('ol', { class: 'px-1' },
-      step('១', 'បង្កើតការប្រឡង', 'ចុច «+ ការប្រឡងថ្មី» ហើយកំណត់ចំណងជើង និងរយៈពេល។'),
-      step('២', 'បន្ថែមសំណួរ', 'វាយដោយខ្លួនឯង បញ្ចូលពី Excel ឬនាំចូលសំណួរពី AI។'),
-      step('៣', 'បើក និងបង្ហាញ QR', 'បើកការប្រឡង រួចបង្ហាញ QR ឱ្យសិស្សស្កេន។'))));
+    wrap.append(hmSection('ចាប់ផ្ដើម', null, h('ol', { class: 'px-1' },
+      step('១', 'បង្កើតការប្រឡង', 'ចុច «+ ការប្រឡងថ្មី»។'),
+      step('២', 'បន្ថែមសំណួរ', 'វាយដោយខ្លួនឯង បញ្ចូលពី Excel ឬនាំចូលពី AI។'),
+      step('៣', 'បើក និងបង្ហាញ QR', 'សិស្សស្កេន QR ហើយចូលប្រឡង។'))));
     return wrap;
   }
 
-  // ---- left column: what is happening ----
-  var main = h('div', { class: 'space-y-6 min-w-0' });
-  main.append(hmSection('ការប្រឡងកំពុងបើក', open.length,
-    open.length ? open.map(function (e) {
-      return hmRow(e, 'កូដ ' + e.exam_code + ' · ' + e.submission_count + ' ការដាក់ឆ្លើយ · ' + e.duration_minutes + ' នាទី', function () { openResults(e); },
-        h('div', { class: 'flex items-center gap-2' },
-          h('button', { type: 'button', class: 'db-mini', onclick: function (ev) { ev.stopPropagation(); shareModal(e); } }, 'ចែករំលែក'),
-          h('button', { type: 'button', class: 'hm-qr', title: 'បង្ហាញ QR', onclick: function (ev) { ev.stopPropagation(); presentQR(e); } }, '▣ QR')));
-    }) : h('div', { class: 'db-empty' }, h('span', { class: 'db-ic ic-green mx-auto mb-2' }, icon('open')),
-      h('div', { class: 'font-semibold' }, 'មិនមានការប្រឡងកំពុងបើក'),
-      h('div', { class: 'text-[14px] text-muted mb-3' }, 'បើកការប្រឡងមួយ ដើម្បីឱ្យសិស្សចូលប្រឡងបាន។'),
-      btn('ទៅផ្ទាំងការប្រឡង →', 'ghost', function () { goList('exams'); }))));
-  main.append(hmSection('ការប្រឡងថ្មីៗ', null, recent.map(function (e) {
-    return hmRow(e, e.question_count + ' សំណួរ · ' + e.submission_count + ' ការដាក់ឆ្លើយ', function () { openEditor(e); },
-      h('div', { class: 'flex items-center gap-2' }, badge(STATUS_LABEL[e.status] || e.status, STATUS_CLASS[e.status] || ''), h('span', { class: 'hm-chev' }, '›')));
+  // One "to do" list: open exams (show QR) + answers waiting to be graded.
+  var todo = [];
+  open.forEach(function (e) {
+    todo.push(hmRow(e, 'កំពុងបើក · កូដ ' + e.exam_code + ' · ' + e.submission_count + ' ការដាក់ឆ្លើយ', function () { openResults(e); },
+      h('button', { type: 'button', class: 'hm-qr', title: 'បង្ហាញ QR', onclick: function (ev) { ev.stopPropagation(); presentQR(e); } }, '▣ QR')));
+  });
+  needs.forEach(function (e) {
+    todo.push(hmRow(e, e.pending_count + ' ចម្លើយរង់ចាំពិនិត្យ', function () { openGrader(e); }, h('span', { class: 'hm-go' }, 'ដាក់ពិន្ទុ ›')));
+  });
+  wrap.append(hmSection('ត្រូវធ្វើឥឡូវ', todo.length, todo.length ? todo : hmEmpty('គ្មានអ្វីត្រូវធ្វើទេ។ ពេលអ្នកបើកការប្រឡង វានឹងបង្ហាញនៅទីនេះ។')));
+
+  wrap.append(hmSection('ការប្រឡងថ្មីៗ', null, recent.map(function (e) {
+    return hmRow(e, (STATUS_LABEL[e.status] || e.status) + ' · ' + e.question_count + ' សំណួរ', function () { openEditor(e); }, h('span', { class: 'hm-chev' }, '›'));
   }), h('button', { type: 'button', class: 'text-sm font-semibold text-navy-500', onclick: function () { goList('exams'); } }, 'មើលទាំងអស់ ›')));
-
-  // ---- right column: to-do + shortcuts + the student link ----
-  var side = h('div', { class: 'space-y-6 min-w-0' });
-  side.append(hmSection('រង់ចាំដាក់ពិន្ទុ', needs.length,
-    needs.length ? needs.map(function (e) {
-      return hmRow(e, e.pending_count + ' ចម្លើយរង់ចាំពិនិត្យ', function () { openGrader(e); }, h('span', { class: 'hm-go' }, 'ដាក់ពិន្ទុ ›'));
-    }) : h('div', { class: 'db-empty' }, h('span', { class: 'db-ic ic-amber mx-auto mb-2' }, icon('check-circle')), h('div', { class: 'font-semibold' }, 'គ្មានការងាររង់ចាំ'), h('div', { class: 'text-[14px] text-muted' }, 'ចម្លើយទាំងអស់បានដាក់ពិន្ទុរួច។'))));
-  var quick = function (ic, tone, t, d, fn) {
-    return h('button', { type: 'button', class: 'db-quick', onclick: fn }, h('span', { class: 'db-ic sm ' + tone }, icon(ic)),
-      h('span', { class: 'min-w-0 flex-1 text-left' }, h('b', { class: 'block text-[14px]' }, t), h('span', { class: 'block text-[12.5px] text-muted truncate' }, d)), h('span', { class: 'hm-chev' }, '›'));
-  };
-  side.append(hmSection('សកម្មភាពរហ័ស', null, h('div', { class: 'py-1' },
-    quick('students', 'ic-blue', 'បញ្ជីសិស្ស', 'បន្ថែមសិស្ស ឬបញ្ចូលពី Excel', function () { goList('students'); }),
-    quick('exam', 'ic-navy', 'ការប្រឡងទាំងអស់', 'កែសំណួរ · បើក/បិទ · QR', function () { goList('exams'); }),
-    quick('results', 'ic-green', 'លទ្ធផល និងការវិភាគ', 'ពិន្ទុ ក្រុមសមត្ថភាព CSV', function () { goList('results'); }),
-    quick('settings', 'ic-amber', 'ការកំណត់', 'គណនី · Gemini API Key', function () { goList('settings'); }))));
-  var link = STUDENT_HOME + '?t=' + encodeURIComponent(me.teacher_id || '');
-  side.append(hmSection('តំណសម្រាប់សិស្ស', null, h('div', { class: 'py-4' },
-    h('p', { class: 'text-[14px] text-muted mb-2' }, 'ផ្ញើតំណនេះ (ឬបង្ហាញ QR) ឱ្យសិស្ស។ សិស្សវាយតែកូដប្រឡង និងលេខសម្គាល់។'),
-    h('div', { class: 'db-link' }, h('span', { class: 'truncate' }, link),
-      h('button', { type: 'button', class: 'db-mini', onclick: function () { copyText(link); } }, 'ចម្លង')),
-    h('div', { class: 'text-[13px] text-muted mt-2' }, 'លេខកូដគ្រូរបស់អ្នក៖ ', h('b', { class: 'text-navy-900 tracking-wider' }, me.teacher_id || '')))));
-
-  wrap.append(h('div', { class: 'grid lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-6' }, main, side));
   return wrap;
 }
 function hmSection(title, count, body, action) {
