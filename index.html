@@ -577,7 +577,7 @@ function showJoin(msg) {
     open ? h('div', { class: 'flex gap-2.5' }, [stat('clock', kh(info.duration_minutes), 'នាទី'), stat('exam', kh(info.question_count), 'សំណួរ'), stat('shield-warning', kh(info.max_strikes || 3), 'ការព្រមាន')]) : null]);
   var body;
   if (!open) {
-    body = [h('div', { class: 'text-center text-rose-600 font-medium text-[15px]', text: 'ការប្រឡងនេះមិនទាន់បើក ឬត្រូវបានបិទហើយ។ សូមសួរគ្រូ។' }), back];
+    body = [h('div', { class: 'text-center text-[#8a6410] bg-[#fbf3df] rounded-xl p-3 font-semibold text-[15px]', text: 'ការប្រឡងនេះមិនទាន់បើក ឬត្រូវបានបិទហើយ។ សូមសួរគ្រូ។' }), back];
   } else if (info.uses_roster && S.who) {
     var who = S.who;
     var go = h('button', { class: BTN_P + ' w-full', text: 'ត្រឹមត្រូវ · ចាប់ផ្ដើមប្រឡង' });
@@ -906,7 +906,7 @@ function updateClock() {
   UI.timer.className = 'ex-timer' + (left <= 60 ? ' crit' : left <= 300 ? ' low' : '');
   if (left <= 0) {
     S.events.push({ t: Date.now() - S.t0, type: 'time_up', detail: '' });
-    showModal([tile('clock', 'tl-md mx-auto mb-3.5'), h('div', { class: 'text-[17px] font-bold text-navy', text: 'អស់ម៉ោងហើយ!' }), h('div', { class: 'mt-2 text-[13px] text-muted leading-relaxed', text: 'កំពុងដាក់ចម្លើយរបស់អ្នកដោយស្វ័យប្រវត្តិ…' })]);
+    showModal([tile('clock', 'tl-md mx-auto mb-3.5'), h('div', { class: 'text-[17px] font-bold text-navy', text: 'អស់ម៉ោងហើយ!' }), h('div', { class: 'mt-2 text-[14px] text-muted leading-relaxed', text: 'កំពុងដាក់ចម្លើយរបស់អ្នកដោយស្វ័យប្រវត្តិ…' })]);
     submit(true);
   }
 }
@@ -943,8 +943,8 @@ function strike(kind) {
   if (reset) { S.ans = {}; S.readLeft = {}; S.cur = 0; renderNav(); renderQuestion(); }
   showModal([
     tile('shield-warning', 'tl-md mx-auto mb-3.5'),
-    h('div', { class: 'text-[17px] font-bold text-rose-600', text: title }),
-    h('div', { class: 'mt-2 text-[13px] text-muted leading-relaxed', text: body }),
+    h('div', { class: 'text-[18px] font-bold text-[#8a6410]', text: title }),
+    h('div', { class: 'mt-2 text-[14px] text-muted leading-relaxed', text: body }),
     h('button', { class: BTN_P + ' w-full mt-5', text: 'ខ្ញុំយល់ហើយ បន្តប្រឡង', on: { click: resume } })], true);
 }
 function resume() {
@@ -956,7 +956,7 @@ function lockout() {
   showModal([
     tile('shield-warning', 'tl-md mx-auto mb-3.5'),
     h('div', { class: 'text-[17px] font-bold text-rose-600', text: 'ការប្រឡងត្រូវបានចាក់សោ' }),
-    h('div', { class: 'mt-2 text-[13px] text-muted leading-relaxed', text: 'អ្នកបានចាកចេញពីអេក្រង់ប្រឡងលើសកម្រិតកំណត់។ ចម្លើយរបស់អ្នកកំពុងត្រូវបានដាក់ដោយស្វ័យប្រវត្តិ…' })], true);
+    h('div', { class: 'mt-2 text-[14px] text-muted leading-relaxed', text: 'អ្នកបានចាកចេញពីអេក្រង់ប្រឡងលើសកម្រិតកំណត់។ ចម្លើយរបស់អ្នកកំពុងត្រូវបានដាក់ដោយស្វ័យប្រវត្តិ…' })], true);
   submit(true);
 }
 
@@ -967,7 +967,7 @@ function confirmSubmit() {
   showModal([
     tile('exam', 'tl-md mx-auto mb-3.5'),
     h('div', { class: 'text-[17px] font-bold text-navy', text: 'ដាក់ការប្រឡង?' }),
-    h('div', { class: 'mt-2 text-[13px] text-muted leading-relaxed', text: un ? 'អ្នកនៅមាន ' + kh(un) + ' សំណួរដែលមិនទាន់ឆ្លើយ។ បន្ទាប់ពីដាក់ហើយ មិនអាចកែបានទេ។' : 'បន្ទាប់ពីដាក់ហើយ មិនអាចកែចម្លើយបានទេ។' }),
+    h('div', { class: 'mt-2 text-[14px] text-muted leading-relaxed', text: un ? 'អ្នកនៅមាន ' + kh(un) + ' សំណួរដែលមិនទាន់ឆ្លើយ។ បន្ទាប់ពីដាក់ហើយ មិនអាចកែបានទេ។' : 'បន្ទាប់ពីដាក់ហើយ មិនអាចកែចម្លើយបានទេ។' }),
     h('div', { class: 'mt-5 flex gap-3' }, [
       h('button', { class: BTN_L + ' flex-1', text: 'ត្រឡប់ទៅពិនិត្យ', on: { click: closeModal } }),
       h('button', { class: BTN_P + ' flex-1', text: 'ដាក់ការប្រឡង', on: { click: function () { closeModal(); submit(false); } } })])]);
