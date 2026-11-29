@@ -18,12 +18,12 @@
 <script>tailwind.config={theme:{extend:{colors:{navy:{DEFAULT:'#0f2a4a',700:'#173b66',500:'#2d6cb5',50:'#f5f7fa'},mint:{DEFAULT:'#3ccf9f',600:'#1fae82',100:'#e8f8f2'},line:'#e6eaf0',muted:'#5b6577'}}}};</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* ---- Exam App UI Kit (exam-app-ui-kit/ui-kit.css) ---- */
 /* ==========================================================================
    Exam App UI Kit — design tokens + reusable components
-   Use in Exam.html and Teacher.html (next to Tailwind). Font: Noto Sans Khmer.
+   Use in Exam.html and Teacher.html (next to Tailwind). Font: Kantumruy Pro.
    ========================================================================== */
 :root{
   --n:#0f2a4a;        /* navy — text, primary buttons */
@@ -39,7 +39,7 @@
   --warn:#b45309; --danger:#e11d48;
   --r-sm:10px; --r:14px; --r-lg:18px; --r-xl:22px;
 }
-body{font-family:"Noto Sans Khmer","Khmer OS Battambang",system-ui,sans-serif;background:#fff;color:var(--n);-webkit-font-smoothing:antialiased}
+body{font-family:"Kantumruy Pro","Khmer OS Battambang",system-ui,sans-serif;background:#fff;color:var(--n);-webkit-font-smoothing:antialiased}
 
 /* Icon tile (soft / neumorphic) — wrap an SVG icon that uses url(#gi) / url(#gn) / url(#gw) */
 .tl{flex:none;width:48px;height:48px;border-radius:16px;display:flex;align-items:center;justify-content:center;
@@ -102,7 +102,7 @@ body{font-family:"Noto Sans Khmer","Khmer OS Battambang",system-ui,sans-serif;ba
 .nav-item{display:flex;align-items:center;gap:10px;border:0;background:none;font:inherit;color:var(--mu);padding:7px 8px;border-radius:12px;cursor:pointer;width:100%;text-align:left}
 .nav-item.on{background:var(--sf);color:var(--n);font-weight:700}
 /* ---- app overrides ---- */
-html,body{margin:0;font-family:'Noto Sans Khmer',system-ui,sans-serif;background:#fff;color:#0f2a4a}
+html,body{margin:0;font-family:'Kantumruy Pro',system-ui,sans-serif;background:#fff;color:#0f2a4a}
 .option{margin-bottom:0}
 .tl-md{width:64px;height:64px;border-radius:20px}.tl-me{width:42px;height:42px;border-radius:13px}
 .tl.mx-auto{margin-left:auto;margin-right:auto}
@@ -629,13 +629,13 @@ function buildWatermark() {
   var c = document.createElement('canvas'); c.width = 380; c.height = 220;
   var x = c.getContext('2d');
   x.translate(190, 110); x.rotate(-Math.PI / 6);
-  x.font = '600 16px "Noto Sans Khmer", sans-serif'; x.fillStyle = 'rgba(15,42,74,0.09)'; x.textAlign = 'center';
+  x.font = '600 16px "Kantumruy Pro", sans-serif'; x.fillStyle = 'rgba(15,42,74,0.09)'; x.textAlign = 'center';
   x.fillText(wmText(), 0, 0);
   var w = $('#wm'); w.style.backgroundImage = 'url(' + c.toDataURL() + ')'; w.style.display = 'block';
 }
 function drawWM(ctx, w, hh, alpha, size) {
   ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = '#0f2a4a';
-  ctx.font = '600 ' + size + 'px "Noto Sans Khmer", sans-serif';
+  ctx.font = '600 ' + size + 'px "Kantumruy Pro", sans-serif';
   ctx.rotate(-Math.PI / 6);
   var t = wmText(), tw = ctx.measureText(t).width + 70, step = size * 4.2, diag = Math.sqrt(w * w + hh * hh), row = 0;
   for (var y = -diag * 0.2; y < diag; y += step, row++) {
@@ -686,13 +686,13 @@ function drawQuestion() {
   var q = S.qs[S.cur], dpr = window.devicePixelRatio || 1;
   var w = Math.max(260, cv.parentNode.clientWidth), size = w < 420 ? 18 : 21, lh = size * 1.75, pad = 18;
   var m = document.createElement('canvas').getContext('2d');
-  m.font = '500 ' + size + 'px "Noto Sans Khmer", sans-serif';
+  m.font = '500 ' + size + 'px "Kantumruy Pro", sans-serif';
   var lines = wrapText(m, q.text, w - pad * 2), hh = Math.max(90, Math.ceil(lines.length * lh + pad * 2));
   cv.width = w * dpr; cv.height = hh * dpr; cv.style.width = w + 'px'; cv.style.height = hh + 'px';
   var ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
   ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, hh);
   noise(ctx, w, hh, 9, 0.28);
-  ctx.font = '500 ' + size + 'px "Noto Sans Khmer", sans-serif'; ctx.fillStyle = '#0f2a4a'; ctx.textBaseline = 'alphabetic';
+  ctx.font = '500 ' + size + 'px "Kantumruy Pro", sans-serif'; ctx.fillStyle = '#0f2a4a'; ctx.textBaseline = 'alphabetic';
   lines.forEach(function (ln, i) { ctx.fillText(ln, pad, pad + size * 1.15 + i * lh); });
   noise(ctx, w, hh, 4, 0.16);
   drawWM(ctx, w, hh, 0.11, 14);
@@ -701,7 +701,7 @@ var fontReady = null;
 function ensureFont() {
   if (!fontReady) {
     fontReady = (document.fonts && document.fonts.load)
-      ? Promise.race([Promise.all([document.fonts.load('500 20px "Noto Sans Khmer"', 'ក'), document.fonts.load('600 14px "Noto Sans Khmer"', 'ក')]), new Promise(function (r) { setTimeout(r, 3000); })])
+      ? Promise.race([Promise.all([document.fonts.load('500 20px "Kantumruy Pro"', 'ក'), document.fonts.load('600 14px "Kantumruy Pro"', 'ក')]), new Promise(function (r) { setTimeout(r, 3000); })])
       : Promise.resolve();
   }
   return fontReady;

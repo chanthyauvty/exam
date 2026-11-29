@@ -16,12 +16,12 @@
 <title>ប្រព័ន្ធប្រឡងអនឡាញ – ផ្ទាំងគ្រូ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 tailwind.config = { theme: { extend: {
-  fontFamily: { khmer: ['"Noto Sans Khmer"', 'system-ui', 'sans-serif'] },
+  fontFamily: { khmer: ['"Kantumruy Pro"', 'system-ui', 'sans-serif'] },
   colors: {
     // Exam App UI Kit palette (exam-app-ui-kit/ui-kit.css)
     navy: { 50:'#f5f7fa', 100:'#e9eef5', 200:'#e6eaf0', 300:'#9fb4cc', 500:'#2d6cb5', 600:'#245a99', 700:'#173b66', 800:'#173b66', 900:'#0f2a4a' },
@@ -33,7 +33,7 @@ tailwind.config = { theme: { extend: {
 /* ---- Exam App UI Kit (exam-app-ui-kit/ui-kit.css) ---- */
 /* ==========================================================================
    Exam App UI Kit — design tokens + reusable components
-   Use in Exam.html and Teacher.html (next to Tailwind). Font: Noto Sans Khmer.
+   Use in Exam.html and Teacher.html (next to Tailwind). Font: Kantumruy Pro.
    ========================================================================== */
 :root{
   --n:#0f2a4a;        /* navy — text, primary buttons */
@@ -49,7 +49,7 @@ tailwind.config = { theme: { extend: {
   --warn:#b45309; --danger:#e11d48;
   --r-sm:10px; --r:14px; --r-lg:18px; --r-xl:22px;
 }
-body{font-family:"Noto Sans Khmer","Khmer OS Battambang",system-ui,sans-serif;background:#fff;color:var(--n);-webkit-font-smoothing:antialiased}
+body{font-family:"Kantumruy Pro","Khmer OS Battambang",system-ui,sans-serif;background:#fff;color:var(--n);-webkit-font-smoothing:antialiased}
 
 /* Icon tile (soft / neumorphic) — wrap an SVG icon that uses url(#gi) / url(#gn) / url(#gw) */
 .tl{flex:none;width:48px;height:48px;border-radius:16px;display:flex;align-items:center;justify-content:center;
@@ -112,7 +112,7 @@ body{font-family:"Noto Sans Khmer","Khmer OS Battambang",system-ui,sans-serif;ba
 .nav-item{display:flex;align-items:center;gap:10px;border:0;background:none;font:inherit;color:var(--mu);padding:7px 8px;border-radius:12px;cursor:pointer;width:100%;text-align:left}
 .nav-item.on{background:var(--sf);color:var(--n);font-weight:700}
 /* ---- app overrides ---- */
-  body { font-family: 'Noto Sans Khmer', system-ui, sans-serif; background: #fff; color: #0f2a4a; line-height: 1.7; }
+  body { font-family: 'Kantumruy Pro', system-ui, sans-serif; background: #fff; color: #0f2a4a; line-height: 1.7; }
   .lg{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13.5px}.lg i{width:18px;height:18px;border-radius:5px;background:#0f2a4a;position:relative;flex:none}.lg i:after{content:'';position:absolute;right:-3px;bottom:-3px;width:8px;height:8px;border-radius:3px;background:#1fae82;border:2px solid #fff}
   .nav-item .tl{width:32px;height:32px;border-radius:10px;box-shadow:3px 3px 7px rgba(15,42,74,.1),-2px -2px 6px #fff}.nav-item .tl svg{width:16px;height:16px}
   .nav-item em{margin-left:auto;font-style:normal;background:#fff4e5;color:#d97706;border-radius:99px;padding:0 7px;font-size:11px;font-weight:700}
@@ -231,8 +231,11 @@ body{background:#f6f8fb!important}
 .bar-row{display:grid;grid-template-columns:minmax(0,38%) 1fr 40px;align-items:center;gap:12px;padding:6px 4px;border:0;background:none;font:inherit;color:#0f2a4a;cursor:pointer;border-radius:10px;text-align:left}
 .bar-row:hover{background:#f6f8fb}
 .bar-name{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bar-track{height:12px;background:#eef2f6;border-radius:6px;overflow:hidden}
+.bar-track{height:12px;background:#eef2f6;border-radius:6px;overflow:visible}
+.bar-track>.bar-fill{border-radius:6px 4px 4px 6px}
 .bar-fill{display:block;height:100%;background:#2d6cb5;border-radius:0 4px 4px 0}
+.bar-fill.avg{background:#1a9871}
+.bar-mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:#5b6577;opacity:.55}
 .bar-val{font-size:14px;text-align:right}
 .tbl{width:100%;border-collapse:collapse;font-size:14px}
 .tbl th{font-size:12.5px;font-weight:600;color:#5b6577;text-align:left;padding:8px 10px;border-bottom:1px solid #e6eaf0;white-space:nowrap}
@@ -925,7 +928,7 @@ function emptyBox(text) { return h('div', { class: 'border border-dashed border-
 
 // ---------- Small charts for the home page (no library) ----------
 // Status colours validated with the dataviz palette checker (light surface): open / draft / closed.
-var STATUS_COLOR = { Open: '#1a9871', Draft: '#2d6cb5', Closed: '#9b86d6' };
+var STATUS_COLOR = { Open: '#1a9871', Draft: '#2d6cb5', Closed: '#b3820f' };   // green · blue · gold (no purple)
 function chartTip() {
   var t = document.getElementById('ctip');
   if (!t) { t = h('div', { id: 'ctip', role: 'tooltip' }); document.body.append(t); }
@@ -992,6 +995,26 @@ function submissionBars(exams) {
   }));
 }
 
+// Horizontal bars: average score (% of the maximum) per exam, with a 50 % guide line.
+function averageBars(exams) {
+  var list = exams.filter(function (e) { return e.submission_count > 0 && e.avg_score !== null && e.avg_score !== undefined && e.max_score > 0; })
+    .slice(-6).reverse();
+  if (!list.length) return hmEmpty('មិនទាន់មានពិន្ទុទេ។');
+  return h('div', { class: 'bars' }, list.map(function (e) {
+    var pct = Math.max(0, Math.min(100, Math.round(100 * e.avg_score / e.max_score)));
+    var row = h('button', { type: 'button', class: 'bar-row', onclick: function () { openResults(e); } },
+      h('span', { class: 'bar-name' }, e.title),
+      h('span', { class: 'bar-track relative' }, h('span', { class: 'bar-fill avg', style: 'width:' + Math.max(2, pct) + '%' }), h('span', { class: 'bar-mid' })),
+      h('b', { class: 'bar-val' }, pct + '%'));
+    return withTip(row, [e.title, 'មធ្យម ' + e.avg_score + ' / ' + e.max_score + ' ពិន្ទុ (' + pct + '%)', e.submission_count + ' សិស្ស' + (e.pending_count ? ' · ' + e.pending_count + ' មិនទាន់ពិនិត្យរួច' : '')]);
+  }));
+}
+function overallAverage(exams) {
+  var got = 0, max = 0;
+  exams.forEach(function (e) { if (e.submission_count > 0 && e.max_score > 0 && e.avg_score !== null && e.avg_score !== undefined) { got += e.avg_score * e.submission_count; max += e.max_score * e.submission_count; } });
+  return max ? Math.round(100 * got / max) : null;
+}
+
 // Table of recent exams (clickable rows).
 function examTable(exams) {
   var head = ['ការប្រឡង', 'ស្ថានភាព', 'សំណួរ', 'ការដាក់ឆ្លើយ', 'រង់ចាំពិនិត្យ'];
@@ -1055,6 +1078,10 @@ function viewHome() {
     hmSection('ការប្រឡងតាមស្ថានភាព', null, h('div', { class: 'py-3' }, statusDonut(S.exams))),
     hmSection('ការដាក់ឆ្លើយតាមការប្រឡង', null, h('div', { class: 'py-3' }, submissionBars(S.exams)),
       h('span', { class: 'text-[13px] text-muted' }, 'សរុប ' + subs + (pend ? ' · រង់ចាំពិនិត្យ ' + pend : '')))));
+  var avgAll = overallAverage(S.exams);
+  wrap.append(hmSection('ពិន្ទុមធ្យមតាមការប្រឡង', null, h('div', { class: 'py-3' }, averageBars(S.exams),
+      h('div', { class: 'text-[12.5px] text-muted mt-2 flex items-center gap-2' }, h('span', { class: 'inline-block w-[2px] h-3 bg-[#5b6577]' }), 'បន្ទាត់ = ៥០% (កម្រិតជាប់)')),
+    avgAll === null ? null : h('span', { class: 'text-[13px] text-muted' }, 'មធ្យមរួម ', h('b', { class: 'text-navy-900' }, avgAll + '%'))));
 
   // One "to do" list: open exams (show QR) + answers waiting to be graded.
   var todo = [];
