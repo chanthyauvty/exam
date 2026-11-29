@@ -261,6 +261,7 @@ body{background:#f6f8fb!important}
 .sec-card{background:#eef2f7;border:1px solid #dde5ef;border-left:5px solid #1a9871;border-radius:16px;padding:12px 14px;margin-top:10px}
 .sec-no{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:99px;background:#0f2a4a;color:#fff;font-weight:700;font-size:13px;white-space:nowrap}
 .sec-name{flex:1;min-width:160px;font-weight:700}
+.sec-ai{font-size:13px!important;padding:5px 12px!important}
 /* ---- Final pass: sub-page banner, trash icon, sign-in side panel ---- */
 .pbanner.sub{padding:16px 18px}
 @media (min-width:640px){.pbanner.sub{padding:18px 22px}}
@@ -2048,10 +2049,10 @@ function viewEditor() {
   root.append(subHead('editor', exam,
     h('span', { id: 'dirtyBadge', class: 'px-3 py-1 rounded-full text-xs font-bold bg-[#d4a64a] text-[#0f2a4a] shrink-0', style: 'display:' + (ed.dirty ? 'inline-block' : 'none') }, 'មិនទាន់រក្សាទុក')));
   if (!locked) root.append(h('div', { class: 'tbar mb-3' },
-    btn('នាំចូលសំណួរពី AI', 'primary', importModal),
+    btn('នាំចូលសំណួរពី AI', 'primary', function () { importModal(); }),
     btn('បញ្ចូលពី Excel', 'ghost', importQuestionsFile),
     btn('ទាញយក Template', 'ghost', downloadQuestionTemplate),
-    btn('បង្កើតដោយ AI (Key)', 'soft', aiModal),
+    btn('បង្កើតដោយ AI (Key)', 'soft', function () { aiModal(); }),
     btn('រក្សាទុកសំណួរ', 'primary', saveEditor, 'hidden md:inline-block')),
     btn('រក្សាទុក', 'primary', saveEditor, 'fab md:hidden'));
   if (locked) {
@@ -2150,8 +2151,15 @@ function pickSection(type, pisa) {
   var mixed = secs.filter(function (x) { return !x.type; });
   return mixed.length ? mixed[mixed.length - 1].section_id : '';
 }
-function addImported(list, pisa) {
-  (list || []).forEach(function (q) { var e = toEd(q); e.section_id = pickSection(e.question_type, pisa); S.ed.questions.push(e); });
+function addImported(list, pisa, sec) {
+  var target = sec && sec.section_id ? sec : null, other = 0;
+  (list || []).forEach(function (q) {
+    var e = toEd(q);
+    if (target && secAllows(target.type, e.question_type)) e.section_id = target.section_id;
+    else { e.section_id = pickSection(e.question_type, pisa); if (target) other++; }
+    S.ed.questions.push(e);
+  });
+  if (other) toast(other + ' សំណួរមិនត្រូវនឹងទម្រង់ផ្នែកនេះ ដូច្នេះត្រូវដាក់ក្នុងផ្នែកផ្សេង', 'error');
 }
 function addQuestionRow(sec) {
   var ed = S.ed;
@@ -2212,7 +2220,11 @@ function sectionHeader(sec, si, locked) {
             ed.sections.splice(si, 1); markDirty(); render();
           });
         }))),
-    h('div', { class: 'text-[13px] text-muted mt-2' }, info));
+    h('div', { class: 'flex flex-wrap items-center justify-between gap-2 mt-2' },
+      h('span', { class: 'text-[13px] text-muted' }, info),
+      locked ? null : h('span', { class: 'flex flex-wrap gap-2' },
+        btn('បង្កើតដោយ AI', 'soft', function () { aiModal(sec); }, 'sec-ai'),
+        btn('នាំចូលពី AI (ចម្លងប្រអប់បញ្ជា)', 'ghost', function () { importModal(sec); }, 'sec-ai'))));
   return box;
 }
 function questionCard(q, i, no) {
@@ -2324,7 +2336,19 @@ function saveEditor() {
     });
   });
 }
-function aiModal() {
+// AI dialogs opened from a section: only the section's question types, sensible default counts.
+function tailorCounts(sec, counts) {
+  if (!sec || !sec.type || sec.type === 'PISA') return;
+  var allowed = secTypes(sec.type);
+  var def = allowed.length === 1 ? (allowed[0] === 'OPEN_ENDED' ? 2 : 5) : null;
+  TYPES.forEach(function (t) {
+    var box = counts[t].parentNode;
+    if (allowed.indexOf(t) < 0) { counts[t].value = 0; box.style.display = 'none'; }
+    else if (def !== null) counts[t].value = def;
+  });
+}
+function secTitle(sec) { var i = S.ed.sections.indexOf(sec); return 'ផ្នែក ' + (i + 1) + (sec.title ? '៖ ' + sec.title : ''); }
+function aiModal(sec) {
   if (!S.me.has_gemini_key) {
     modal('ត្រូវការ Gemini API Key សិន', h('div', null,
       h('p', { class: 'text-sm mb-3' }, 'ការបង្កើតសំណួរដោយ AI ប្រើគណនី Gemini ផ្ទាល់ខ្លួនរបស់អ្នក។ ត្រូវការ Key តែម្ដងប៉ុណ្ណោះ ហើយវាឥតគិតថ្លៃ។'),
@@ -2351,6 +2375,7 @@ function aiModal() {
   var po = h('input', { class: 'inp', type: 'number', min: 0.5, step: 0.5, value: 5 });
   var countsBox = h('div', null, h('div', { class: 'text-sm font-medium mb-1' }, 'ចំនួនសំណួរតាមប្រភេទ'), cg);
   var pz = pisaControls(function (p) { countsBox.style.display = p ? 'none' : ''; });
+  if (sec && sec.section_id) { tailorCounts(sec, counts); if (sec.type) pz.lock(sec.type === 'PISA'); }
   var body = h('div', null,
     pz.el,
     field('ប្រធានបទ', topic), field('អត្ថបទមេរៀន', lesson),
@@ -2358,7 +2383,7 @@ function aiModal() {
     h('div', { class: 'grid grid-cols-2 gap-3 mt-3' }, field('កម្រិតពិបាក', diff), field('ភាសា', lang)),
     h('div', { class: 'grid grid-cols-1 sm:grid-cols-3 gap-3' }, field('កម្រិតសិស្ស', grade), field('ពិន្ទុ/សំណួរបិទ', pc), field('ពិន្ទុ/សំណួរបើក', po)),
     h('p', { class: 'text-xs text-slate-500' }, 'សំណួរដែល AI បង្កើតនឹងត្រូវបន្ថែមទៅក្នុងកម្មវិធីកែ ដើម្បីអ្នកពិនិត្យ និងកែមុនរក្សាទុក។ អាចចំណាយពេលរហូតដល់ ១ នាទី។'));
-  modal('បង្កើតសំណួរដោយ AI (Gemini)', body, [
+  modal(sec && sec.section_id ? 'បង្កើតសំណួរដោយ AI · ' + secTitle(sec) : 'បង្កើតសំណួរដោយ AI (Gemini)', body, [
     { label: 'បោះបង់', kind: 'ghost' },
     { label: 'បង្កើត', kind: 'primary', onClick: function () {
       var c = {}; TYPES.forEach(function (t) { c[t] = Number(counts[t].value) || 0; });
@@ -2368,7 +2393,7 @@ function aiModal() {
       if (pv) { params.style = 'pisa'; params.pisa_domain = pv.domain; params.pisa_level = pv.level; params.units = pv.units; params.per_unit = pv.per; params.pisa_types = pv.types; }
       return api('generateQuestions', params)
         .then(function (r) {
-          addImported(r.questions, !!pv);
+          addImported(r.questions, !!pv, sec);
           markDirty(); render();
           toast('បានបង្កើត ' + r.questions.length + ' សំណួរ' + (r.dropped ? (' (រំលង ' + r.dropped + ' ដែលមិនត្រឹមត្រូវ)') : '') + '។ សូមពិនិត្យ រួចរក្សាទុក។');
         });
@@ -2434,6 +2459,12 @@ function pisaControls(onChange) {
   return {
     el: h('div', null, field('រចនាប័ទ្មសំណួរ', style), box),
     isPisa: function () { return style.value === 'pisa'; },
+    // Section-driven: PISA sections start in PISA mode; other typed sections hide the style choice.
+    lock: function (pisa) {
+      style.value = pisa ? 'pisa' : 'normal';
+      style.dispatchEvent(new Event('change'));
+      style.closest('label').style.display = 'none';
+    },
     values: function () {
       var types = PISA_TYPE_ORDER.filter(function (t) { return typeBoxes[t].checked; });
       return { domain: domain.value, level: level.value, types: types,
@@ -2455,7 +2486,7 @@ var PROMPT_FORMAT =
   'Rules: MCQ has 4 distinct options. TRUE_FALSE answer is "true" or "false". MATCHING has 3 to 6 pairs and each right item matches only its own left item. ' +
   'Do not number the questions and do not repeat questions. Be accurate and unambiguous.';
 
-function importModal() {
+function importModal(sec) {
   var topic = h('input', { class: 'inp', maxlength: 300, placeholder: 'ឧទាហរណ៍៖ ការសំយោគរស្មីសំយោគ' });
   var lesson = h('textarea', { class: 'inp', rows: 4, placeholder: 'ឬបិទភ្ជាប់អត្ថបទមេរៀន (ស្រេចចិត្ត)' });
   var counts = {};
@@ -2474,6 +2505,7 @@ function importModal() {
   var pasted = h('textarea', { class: 'inp font-mono text-xs', rows: 8, placeholder: 'បិទភ្ជាប់ចម្លើយរបស់ AI នៅទីនេះ…' });
   var countsBox = h('div', null, h('div', { class: 'text-sm font-medium mb-1' }, 'ចំនួនសំណួរតាមប្រភេទ'), cg);
   var pz = pisaControls(function (p) { countsBox.style.display = p ? 'none' : ''; });
+  if (sec && sec.section_id) { tailorCounts(sec, counts); if (sec.type) pz.lock(sec.type === 'PISA'); }
 
   function buildPrompt() {
     var pv = pz.isPisa() ? pz.values() : null;
@@ -2520,11 +2552,11 @@ function importModal() {
     pasted,
     h('div', { class: 'grid grid-cols-2 gap-3 mt-3' }, field('ពិន្ទុ/សំណួរបិទ', pc), field('ពិន្ទុ/សំណួរឆ្លើយបកវែង', po)),
     h('p', { class: 'text-xs text-slate-500' }, 'សំណួរដែលនាំចូលនឹងត្រូវបន្ថែមទៅក្នុងកម្មវិធីកែ ដើម្បីអ្នកពិនិត្យ និងកែមុនរក្សាទុក។'));
-  modal('នាំចូលសំណួរពី AI', body, [
+  modal(sec && sec.section_id ? 'នាំចូលសំណួរពី AI · ' + secTitle(sec) : 'នាំចូលសំណួរពី AI', body, [
     { label: 'បោះបង់', kind: 'ghost' },
     { label: 'នាំចូល', kind: 'primary', onClick: function () {
       return api('importQuestions', pasted.value, pc.value, po.value).then(function (r) {
-        addImported(r.questions, pz.isPisa());
+        addImported(r.questions, pz.isPisa(), sec);
         markDirty(); render();
         toast('បាននាំចូល ' + r.questions.length + ' សំណួរ' + (r.dropped ? (' (រំលង ' + r.dropped + ')') : '') + '។ សូមពិនិត្យ រួចរក្សាទុក។');
         if (r.errors && r.errors.length) setTimeout(function () { toast('ធាតុដែលរំលង៖ ' + r.errors.join(' | '), 'error'); }, 400);
