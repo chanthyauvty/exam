@@ -181,6 +181,21 @@ input::placeholder,textarea::placeholder{color:#6b7280;opacity:1}
 .land-spark{width:38px;height:38px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:17px;background:#12805c;flex:none}
 .land-foot{border-top:1px solid #e6eaf0;background:#fff;color:#5b6577;font-size:14px;padding:16px 0 calc(16px + env(safe-area-inset-bottom))}
 .rl li{font-size:14px!important;line-height:1.85!important}
+/* ---- Pro look: flat surfaces, one card style (overrides the older kit styles above) ---- */
+.st-card{width:100%;max-width:480px;background:#fff;border:1px solid #e6eaf0;border-radius:22px;padding:24px 20px 26px;box-shadow:0 12px 32px -24px rgba(15,42,74,.3);align-self:flex-start}
+@media (min-width:640px){.st-card{padding:30px 32px 32px}}
+.tl{background:#f1f5f9!important;box-shadow:none!important;border:1px solid #e6eaf0}
+.panel-navy{background:#0f2a4a!important}
+.timer{background:#0f2a4a!important}
+.qchip{background:#fff!important;box-shadow:none!important;border:1.5px solid #e2e8f0!important;color:#5b6577}
+.qchip.answered{color:#12805c!important;border-color:#12805c!important;background:#e8f8f2!important;box-shadow:none!important}
+.qchip.current{background:#0f2a4a!important;color:#fff!important;border-color:#0f2a4a!important}
+.option{border:1.5px solid #e2e8f0!important;border-radius:14px!important;padding:13px 14px!important;font-size:15px}
+.option .letter{background:#f1f5f9!important;box-shadow:none!important;font-weight:700}
+.option.selected{border-color:#0f2a4a!important;background:#f3f6fb!important}
+.option.selected .letter{background:#0f2a4a!important;color:#fff!important}
+.scr{background:#fff!important;box-shadow:none!important;border:8px solid #d3f1e6}
+.scr b{color:#0f2a4a}
 /* ---- App look: soft background, white surfaces, gentle page transition ---- */
 html,body{background:#f6f8fb!important}
 .page-in{animation:pageIn .22s ease-out}
@@ -323,12 +338,17 @@ function fieldIcon(name, input) {
 }
 
 function mount(node) { var a = $('#app'); a.textContent = ''; a.appendChild(node); }
+// Every non-exam screen (confirm, rules, sending, done, errors, resume) uses the landing page frame:
+// white header with the logo, one centred white card, footer.
 function card(kids) {
-  return h('div', { class: 'min-h-screen flex justify-center px-4 py-5 sm:items-center page-in' }, [
-    h('div', { class: 'w-full max-w-md bg-white border border-line rounded-[22px] px-5 pt-5 pb-6 sm:p-7 shadow-[0_20px_40px_-28px_rgba(15,42,74,.3)] self-start sm:self-auto' }, [h('div', { class: 'lg' }, [h('i'), 'ប្រឡងអនឡាញ'])].concat(kids))]);
+  return h('div', { class: 'land page-in' }, [
+    h('header', { class: 'land-top' }, [h('div', { class: 'land-wrap flex items-center' }, [h('div', { class: 'land-logo' }, [h('i'), 'ប្រឡងអនឡាញ'])])]),
+    h('main', { class: 'flex justify-center px-4 py-6 sm:py-10' }, [h('div', { class: 'st-card' }, kids)]),
+    h('footer', { class: 'land-foot' }, [h('div', { class: 'land-wrap flex flex-wrap items-center justify-between gap-2' }, [
+      h('span', null, [h('b', { class: 'text-navy', text: SCHOOL_NAME }), ' · ប្រព័ន្ធប្រឡងអនឡាញ']), h('span', { text: 'មានបញ្ហា? សូមសួរគ្រូរបស់អ្នក។' })])])]);
 }
 function head(title, sub, ic) {
-  return h('div', { class: 'text-center mt-8 mb-6' }, [
+  return h('div', { class: 'text-center mt-1 mb-6' }, [
     tile(ic || 'exam', 'tl-lg mx-auto mb-4'),
     h('div', { class: 'text-[22px] font-bold leading-snug', text: title }),
     sub ? h('div', { class: 'text-[13.5px] text-muted mt-1', text: sub }) : null]);
@@ -684,7 +704,7 @@ function buildShell() {
     h('div', { class: 'max-w-3xl mx-auto px-4 py-4 space-y-4' }, [
       h('div', { class: 'text-xs text-muted truncate', text: S.name + ' · ' + S.sid }),
       UI.nav,
-      h('div', { class: 'border border-line rounded-[18px] p-4 shadow-[0_16px_32px_-24px_rgba(15,42,74,.3)] space-y-3' }, [UI.qhead, UI.canvasWrap, UI.banner, UI.answer])]),
+      h('div', { class: 'bg-white border border-line rounded-[20px] p-4 sm:p-5 shadow-[0_12px_32px_-24px_rgba(15,42,74,.3)] space-y-3' }, [UI.qhead, UI.canvasWrap, UI.banner, UI.answer])]),
     h('div', { class: 'fixed left-0 right-0 bottom-0 z-30 bg-white border-t border-line', style: 'padding-bottom:env(safe-area-inset-bottom)' }, [
       h('div', { class: 'max-w-3xl mx-auto flex gap-2.5 px-4 py-3' }, [UI.prev, UI.next])])]));
   updateStrikeLabel();
