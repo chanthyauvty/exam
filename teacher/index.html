@@ -239,6 +239,30 @@ body{background:#f6f8fb!important}
 .bn-item.on{color:#fff;font-weight:700}
 .bn-item.on .bn-ic{background:#3ccf9f;color:#0f2a4a}
 .bn-item em{position:absolute;top:0;right:14%;font-style:normal;font-size:10px;font-weight:700;color:#0f2a4a;background:#d4a64a;border-radius:99px;padding:0 6px;line-height:17px;border:2px solid #0f2a4a}
+/* ---- Final pass: sub-page banner, trash icon, sign-in side panel ---- */
+.pbanner.sub{padding:16px 18px}
+@media (min-width:640px){.pbanner.sub{padding:18px 22px}}
+.pbanner.sub .pb-title{font-size:20px}
+@media (min-width:768px){.pbanner.sub .pb-title{font-size:22px}}
+.sh-back{width:40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:18px;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.sh-back:hover{background:rgba(255,255,255,.2)}
+.trash{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9px;border:0;background:transparent;color:#94a3b8;cursor:pointer}
+.trash:hover{background:#fff1f2;color:#e11d48}
+.lg-split{display:flex;align-items:stretch;gap:0;width:100%;max-width:880px;justify-content:center}
+.lg-side{display:none}
+@media (min-width:900px){
+  .lg-side{display:block;position:relative;overflow:hidden;flex:1;background:#0f2a4a;color:#fff;border-radius:22px 0 0 22px;padding:36px 34px}
+  .lg-side:before{content:'';position:absolute;right:-80px;top:-90px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(60,207,159,.3),rgba(60,207,159,0) 70%)}
+  .lg-side:after{content:'';position:absolute;left:30%;bottom:-130px;width:280px;height:280px;border-radius:50%;border:40px solid rgba(255,255,255,.04)}
+  .lg-split .lg-card{border-radius:0 22px 22px 0;max-width:430px}
+}
+.lg-side-logo{width:56px;height:56px;border-radius:16px;background:#fff;display:inline-flex;align-items:center;justify-content:center}
+.lg-side-logo .brand-logo{width:42px;height:42px}
+.lg-side-title{font-size:28px;font-weight:700;margin:18px 0 4px}
+.lg-side-sub{color:#cbd7e5;font-size:15px;margin:0 0 20px}
+.lg-side-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;font-size:15px}
+.lg-side-list li{display:flex;align-items:center;gap:10px}
+.lg-check{width:24px;height:24px;border-radius:50%;background:#3ccf9f;color:#0f2a4a;font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex:none}
 /* ---- Page banner for the tabs (compact version of the home hero) ---- */
 .pbanner{position:relative;overflow:hidden;border-radius:22px;background:#0f2a4a;color:#fff;padding:18px 20px;box-shadow:0 16px 36px -26px rgba(15,42,74,.7)}
 @media (min-width:640px){.pbanner{padding:22px 26px}}
@@ -599,7 +623,14 @@ function showLogin(prefill) {
   var foot = h('footer', { class: 'lg-foot' }, h('div', { class: 'lg-wrap flex flex-wrap items-center justify-between gap-2' },
     h('span', null, h('b', { class: 'text-navy-900' }, 'SSW-NGS'), ' · ផ្ទាំងគ្រូ'),
     h('span', null, 'មិនទាន់មានគណនី? វាយអ៊ីមែលរបស់អ្នក ប្រព័ន្ធនឹងបង្កើតឱ្យ។')));
-  root.append(h('div', { class: 'lg-page' }, top, h('main', { class: 'lg-main' }, card), foot));
+  var pt = function (t) { return h('li', null, h('span', { class: 'lg-check' }, '✓'), t); };
+  var side = h('aside', { class: 'lg-side' },
+    h('div', { class: 'relative z-[1]' },
+      h('span', { class: 'lg-side-logo' }, h('span', { class: 'brand-logo' })),
+      h('h2', { class: 'lg-side-title' }, 'ផ្ទាំងគ្រូ'),
+      h('p', { class: 'lg-side-sub' }, 'គ្រប់គ្រងការប្រឡងអនឡាញរបស់អ្នកនៅកន្លែងតែមួយ។'),
+      h('ul', { class: 'lg-side-list' }, pt('បង្កើតការប្រឡង និងបញ្ជីសិស្ស'), pt('បង្ហាញ QR ឱ្យសិស្សស្កេនចូលប្រឡង'), pt('ដាក់ពិន្ទុ និងមើលលទ្ធផលជាក្រាប'))));
+  root.append(h('div', { class: 'lg-page' }, top, h('main', { class: 'lg-main' }, h('div', { class: 'lg-split' }, side, card)), foot));
 }
 function safe(fn) {
   return Promise.resolve().then(fn).catch(function (e) { toast(e.message, 'error'); return undefined; });
@@ -709,6 +740,28 @@ function reloadAll() {
   });
 }
 // Compact navy banner at the top of every tab (same look as the home hero): icon, title, one line, main action.
+// Sub-pages (editor / results / grader): compact ink banner with back button, title and one line.
+function subHead(kind, exam, extra) {
+  var label = { editor: 'កែសំណួរ', results: 'លទ្ធផល', grader: 'ដាក់ពិន្ទុ (Speed-Grader)' }[kind];
+  var ic = { editor: 'exam', results: 'results', grader: 'grade' }[kind];
+  var back = h('button', { type: 'button', class: 'sh-back hidden md:inline-flex', 'aria-label': 'ត្រឡប់ក្រោយ', onclick: function () { goList(); } }, '←');
+  return h('section', { class: 'pbanner sub mb-4' },
+    h('div', { class: 'relative z-[1] flex items-center gap-4 min-w-0' },
+      back,
+      h('span', { class: 'pb-ic hidden sm:inline-flex' }, icon(ic)),
+      h('div', { class: 'min-w-0 flex-1' },
+        h('div', { class: 'text-[12.5px] text-[#9fb4cc] font-semibold' }, label),
+        h('h1', { class: 'pb-title leading-snug' }, exam.title),
+        h('p', { class: 'pb-sub' }, 'កូដ ' + exam.exam_code + ' · ' + (STATUS_LABEL[exam.status] || exam.status) + (exam.question_count !== undefined ? ' · ' + exam.question_count + ' សំណួរ' : '') + (exam.submission_count ? ' · ' + exam.submission_count + ' ការដាក់ឆ្លើយ' : ''))),
+      extra || null));
+}
+// Tab that a sub-page belongs to (for the sidebar / bottom menu highlight).
+function activeTab() { return { editor: 'exams', results: 'results', grader: 'grading' }[S.view] || S.tab; }
+function trashBtn(title, fn) {
+  var b = h('button', { type: 'button', title: title || 'លុប', 'aria-label': title || 'លុប', class: 'trash', onclick: fn });
+  b.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
+  return b;
+}
 function pageHead() {
   var open = S.exams.filter(function (e) { return e.status === 'Open'; }).length;
   var subs = S.exams.reduce(function (n, e) { return n + (e.submission_count || 0); }, 0);
@@ -719,7 +772,7 @@ function pageHead() {
       { label: '+ ការប្រឡងថ្មី', fn: function () { examModal(null); } }],
     students: ['students', 'សិស្ស', (nStu === null ? 'បញ្ជីសិស្ស និងថ្នាក់' : nStu + ' នាក់ · ' + ((S.st.classes || []).length) + ' ថ្នាក់') + ' · សិស្សចូលប្រឡងដោយលេខសម្គាល់',
       S.st ? { label: '+ ថ្នាក់ថ្មី', fn: function () { classModal(S.st, null); } } : null],
-    grading: ['grade', 'ដាក់ពិន្ទុ', pend ? pend + ' ចម្លើយរង់ចាំការពិនិត្យរបស់អ្នក' : 'គ្មានចម្លើយរង់ចាំពិនិត្យទេ 🎉', null],
+    grading: ['grade', 'ដាក់ពិន្ទុ', pend ? pend + ' ចម្លើយរង់ចាំការពិនិត្យរបស់អ្នក' : 'គ្មានចម្លើយរង់ចាំពិនិត្យទេ', null],
     results: ['results', 'លទ្ធផល', subs + ' ការដាក់ឆ្លើយ · ពិន្ទុ ការវិភាគ និងក្រុមសមត្ថភាព', null],
     settings: ['settings', 'ការកំណត់', (S.me && S.me.email ? S.me.email + ' · ' : '') + 'គណនី សាលា និង Gemini API Key', null],
     admin: ['shield-check', 'អ្នកគ្រប់គ្រង', 'គ្រូ និងការប្រើប្រាស់ប្រព័ន្ធ', null]
@@ -802,7 +855,7 @@ function sideNav() {
   var pend = pendingTotal();
   var me = S.me || {};
   var item = function (t) {
-    var active = S.view === 'list' ? S.tab === t[0] : S.tab === t[0];
+    var active = activeTab() === t[0];
     return h('button', { type: 'button', class: 'sb-item' + (active ? ' on' : ''), 'aria-current': active ? 'page' : null, onclick: function () { goList(t[0]); } },
       h('span', { class: 'sb-ic' }, icon(t[1])), h('span', { class: 'truncate flex-1' }, t[2]),
       (t[0] === 'grading' && pend > 0) ? h('em', null, pend) : null);
@@ -846,7 +899,7 @@ function bottomNav() {
   var pend = pendingTotal();
   return h('nav', { class: 'bnav2 no-print md:hidden', 'aria-label': 'ម៉ឺនុយ' },
     h('div', { class: 'bnav2-in' }, TABS.map(function (t) {
-      var active = S.tab === t[0];
+      var active = activeTab() === t[0];
       return h('button', { type: 'button', 'aria-current': active ? 'page' : null, class: 'bn-item' + (active ? ' on' : ''), onclick: function () { goList(t[0]); } },
         h('span', { class: 'bn-ic' }, icon(t[1])),
         h('span', { class: 'bn-lab' }, t[2]),
@@ -1268,7 +1321,7 @@ function classSidebar(st) {
       h('span', { class: 'text-xs opacity-70' }, count(id)),
       c ? h('span', { class: 'flex gap-1 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100' },
         h('button', { type: 'button', title: 'ប្តូរឈ្មោះ', class: 'px-1', onclick: function (ev) { ev.stopPropagation(); classModal(st, c); } }, '✎'),
-        h('button', { type: 'button', title: 'លុប', class: 'px-1', onclick: function (ev) { ev.stopPropagation(); removeClass(st, c); } }, '🗑')) : null);
+        trashBtn('លុបថ្នាក់', function (ev) { ev.stopPropagation(); removeClass(st, c); })) : null);
   }
   return h('aside', { class: 'hm-card p-3 h-fit' },
     h('div', { class: 'flex items-center justify-between mb-2' }, h('h2', { class: 'font-bold' }, 'ថ្នាក់'), btn('+ ថ្នាក់ថ្មី', 'soft', function () { classModal(st, null); })),
@@ -1343,15 +1396,15 @@ function rosterPanel(st) {
       h('td', { class: 'py-1.5 px-1 min-w-[140px]' }, h('input', { class: 'inp !py-1', maxlength: 80, value: x.student_name, placeholder: 'ឈ្មោះពេញ', oninput: function (ev) { x.student_name = ev.target.value; dirty(); } })),
       h('td', { class: 'py-1.5 px-1 min-w-[84px] w-28' }, gsel),
       h('td', { class: 'py-1.5 px-1 min-w-[96px] w-32' }, csel),
-      h('td', { class: 'py-1.5 px-1 text-center' }, h('button', { type: 'button', title: 'លុប', class: 'px-2 text-slate-400 hover:text-rose-600', onclick: function () { list.splice(list.indexOf(x), 1); st.dirty = true; render(); } }, '🗑')));
+      h('td', { class: 'py-1.5 px-1 text-center' }, trashBtn('លុបសិស្ស', function () { list.splice(list.indexOf(x), 1); st.dirty = true; render(); })));
   }));
   var panel = h('section', { class: 'space-y-3 min-w-0' });
   panel.append(h('div', { class: 'flex flex-wrap items-center gap-2' },
     h('h2', { class: 'sec-title w-full sm:w-auto sm:flex-1 truncate' }, title),
     btn('+ បន្ថែមសិស្ស', 'soft', function () { list.push({ k: uid(), student_id: '', student_name: '', gender: '', class_id: st.cls === '__all__' ? '' : st.cls }); st.q = ''; st.dirty = true; render(); window.scrollTo(0, document.body.scrollHeight); }),
-    btn('⬆ បញ្ចូលពី Excel', 'ghost', function () { importStudentsFile(st); }),
-    btn('📋 បិទភ្ជាប់', 'ghost', function () { pasteStudentsModal(st); }),
-    btn('⬇ Template', 'ghost', downloadStudentTemplate),
+    btn('បញ្ចូលពី Excel', 'ghost', function () { importStudentsFile(st); }),
+    btn('បិទភ្ជាប់បញ្ជី', 'ghost', function () { pasteStudentsModal(st); }),
+    btn('ទាញយក Template', 'ghost', downloadStudentTemplate),
     saveBtn));
   panel.append(h('div', { class: 'flex flex-wrap items-center gap-2 text-sm' },
     badge('សរុប ' + shown.length + ' នាក់', 'bg-navy-100 text-navy-700'),
@@ -1468,7 +1521,7 @@ function downloadStudentTemplate() {
       ['២. លេខសម្គាល់ (ID) មិនត្រូវស្ទួនគ្នាទេ។ បើ ID ចាប់ផ្ដើមដោយ 0 (ឧ. 001) សូមកំណត់ជួរឈរ A ជា Text មុនវាយ។'],
       ['៣. ភេទ៖ ប្រុស ឬ ស្រី (ឬ M / F)។ អាចទុកទទេបាន។'],
       ['៤. ថ្នាក់៖ ឈ្មោះថ្នាក់ (ឧ. ១២ក)។ បើមិនទាន់មានថ្នាក់នេះ ប្រព័ន្ធនឹងបង្កើតឱ្យ។ ទុកទទេ = ថ្នាក់ដែលអ្នកជ្រើសពេលបញ្ចូល។'],
-      ['៥. ក្នុងផ្ទាំង «សិស្ស» ចុច «⬆ បញ្ចូលពី Excel» ជ្រើសឯកសារនេះ ពិនិត្យ រួចចុច «រក្សាទុក»។']], [110]), 'ការណែនាំ');
+      ['៥. ក្នុងផ្ទាំង «សិស្ស» ចុច «បញ្ចូលពី Excel» ជ្រើសឯកសារនេះ ពិនិត្យ រួចចុច «រក្សាទុក»។']], [110]), 'ការណែនាំ');
     saveBook(X, wb, 'Template_បញ្ជីសិស្ស.xlsx');
   }).catch(function (e) { toast(e.message, 'error'); });
 }
@@ -1527,7 +1580,7 @@ function downloadQuestionTemplate() {
       ['៦. ផ្គូផ្គង៖ ក្នុងជម្រើសនីមួយៗ សរសេរ «ខាងឆ្វេង = ខាងស្ដាំ» (៣–៦ គូ)។ ទុកជួរឈរ «ចម្លើយត្រឹមត្រូវ» ទទេ។'],
       ['៧. ឆ្លើយបកវែង៖ ចម្លើយ = ចម្លើយគំរូ ហើយបំពេញ «លក្ខណៈវិនិច្ឆ័យ» សម្រាប់ដាក់ពិន្ទុ។'],
       ['៨. ពិន្ទុ៖ ទុកទទេ = 1 សម្រាប់សំណួរបិទ និង 5 សម្រាប់ឆ្លើយបកវែង។'],
-      ['៩. ក្នុងទំព័រកែសំណួរ ចុច «⬆ បញ្ចូលពី Excel» ពិនិត្យសំណួរ រួចចុច «រក្សាទុកសំណួរ»។']], [120]), 'ការណែនាំ');
+      ['៩. ក្នុងទំព័រកែសំណួរ ចុច «បញ្ចូលពី Excel» ពិនិត្យសំណួរ រួចចុច «រក្សាទុកសំណួរ»។']], [120]), 'ការណែនាំ');
     saveBook(X, wb, 'Template_វិញ្ញាសា.xlsx');
   }).catch(function (e) { toast(e.message, 'error'); });
 }
@@ -1645,7 +1698,7 @@ function sidebar() {
       h('span', { class: 'text-xs opacity-70' }, count),
       folder ? h('span', { class: 'flex gap-1 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100' },
         h('button', { type: 'button', title: 'ប្តូរឈ្មោះ', class: 'px-1', onclick: function (ev) { ev.stopPropagation(); folderModal(folder); } }, '✎'),
-        h('button', { type: 'button', title: 'លុប', class: 'px-1', onclick: function (ev) { ev.stopPropagation(); deleteFolder(folder); } }, '🗑')) : null);
+        trashBtn('លុបថត', function (ev) { ev.stopPropagation(); deleteFolder(folder); })) : null);
   }
   var box = h('aside', { class: 'hm-card p-3 h-fit' },
     h('div', { class: 'flex items-center justify-between mb-2' },
@@ -1959,15 +2012,13 @@ function viewEditor() {
   var ed = S.ed, exam = ed.exam;
   var locked = exam.status === 'Open';
   var root = h('div', null);
-  root.append(h('div', { class: 'flex items-center gap-2 mb-2' },
-    btn('← ត្រឡប់ក្រោយ', 'ghost', goList, 'hidden md:inline-block'),
-    h('h2', { class: 'text-lg font-bold flex-1 min-w-0 md:truncate leading-snug' }, exam.title),
-    h('span', { id: 'dirtyBadge', class: 'px-2 py-0.5 rounded-full text-xs bg-[#fbf3df] text-[#8a6410] shrink-0', style: 'display:' + (ed.dirty ? 'inline-block' : 'none') }, 'មិនទាន់រក្សាទុក')));
+  root.append(subHead('editor', exam,
+    h('span', { id: 'dirtyBadge', class: 'px-3 py-1 rounded-full text-xs font-bold bg-[#d4a64a] text-[#0f2a4a] shrink-0', style: 'display:' + (ed.dirty ? 'inline-block' : 'none') }, 'មិនទាន់រក្សាទុក')));
   if (!locked) root.append(h('div', { class: 'tbar mb-3' },
-    btn('📥 នាំចូលសំណួរពី AI', 'primary', importModal),
-    btn('⬆ បញ្ចូលពី Excel', 'ghost', importQuestionsFile),
-    btn('⬇ Template', 'ghost', downloadQuestionTemplate),
-    btn('✨ បង្កើតដោយ AI (Key)', 'soft', aiModal),
+    btn('នាំចូលសំណួរពី AI', 'primary', importModal),
+    btn('បញ្ចូលពី Excel', 'ghost', importQuestionsFile),
+    btn('ទាញយក Template', 'ghost', downloadQuestionTemplate),
+    btn('បង្កើតដោយ AI (Key)', 'soft', aiModal),
     btn('រក្សាទុកសំណួរ', 'primary', saveEditor, 'hidden md:inline-block')),
     btn('រក្សាទុក', 'primary', saveEditor, 'fab md:hidden'));
   if (locked) {
@@ -2057,7 +2108,7 @@ function questionCard(q, i) {
       h('div', { class: 'flex items-center gap-1 ml-auto text-sm' }, 'ពិន្ទុ', pts),
       h('button', { type: 'button', class: 'px-2 text-slate-400 hover:text-navy-900', title: 'ឡើងលើ', onclick: function () { mv(-1); } }, '↑'),
       h('button', { type: 'button', class: 'px-2 text-slate-400 hover:text-navy-900', title: 'ចុះក្រោម', onclick: function () { mv(1); } }, '↓'),
-      h('button', { type: 'button', class: 'px-2 text-slate-400 hover:text-rose-600', title: 'លុប', onclick: function () { ed.questions.splice(i, 1); markDirty(); render(); } }, '🗑')),
+      trashBtn('លុបសំណួរ', function () { ed.questions.splice(i, 1); markDirty(); render(); })),
     text, body);
 }
 function saveEditor() {
@@ -2111,7 +2162,7 @@ function aiModal() {
     h('p', { class: 'text-xs text-slate-500' }, 'សំណួរដែល AI បង្កើតនឹងត្រូវបន្ថែមទៅក្នុងកម្មវិធីកែ ដើម្បីអ្នកពិនិត្យ និងកែមុនរក្សាទុក។ អាចចំណាយពេលរហូតដល់ ១ នាទី។'));
   modal('បង្កើតសំណួរដោយ AI (Gemini)', body, [
     { label: 'បោះបង់', kind: 'ghost' },
-    { label: '✨ បង្កើត', kind: 'primary', onClick: function () {
+    { label: 'បង្កើត', kind: 'primary', onClick: function () {
       var c = {}; TYPES.forEach(function (t) { c[t] = Number(counts[t].value) || 0; });
       var pv = pz.isPisa() ? pz.values() : null;
       if (pv && !pv.types.length) { toast('សូមធីកប្រភេទសំណួរយ៉ាងហោចណាស់មួយ។', 'error'); return false; }
@@ -2255,7 +2306,7 @@ function importModal() {
     h('div', { class: 'grid grid-cols-2 gap-3 mt-3' }, field('កម្រិតពិបាក', diff), field('ភាសា', lang)),
     field('កម្រិតសិស្ស', grade),
     h('div', { class: 'flex flex-wrap gap-2 mt-1' },
-      btn('📋 ចម្លងប្រអប់បញ្ជា', 'primary', function () {
+      btn('ចម្លងប្រអប់បញ្ជា', 'primary', function () {
         if (pz.isPisa() && !pz.values().types.length) { toast('សូមធីកប្រភេទសំណួរយ៉ាងហោចណាស់មួយ។', 'error'); return; }
         var pr = buildPrompt();
         if (!pr) { toast('សូមកំណត់ចំនួនសំណួរយ៉ាងហោចណាស់មួយ។', 'error'); return; }
@@ -2273,7 +2324,7 @@ function importModal() {
     h('p', { class: 'text-xs text-slate-500' }, 'សំណួរដែលនាំចូលនឹងត្រូវបន្ថែមទៅក្នុងកម្មវិធីកែ ដើម្បីអ្នកពិនិត្យ និងកែមុនរក្សាទុក។'));
   modal('នាំចូលសំណួរពី AI', body, [
     { label: 'បោះបង់', kind: 'ghost' },
-    { label: '📥 នាំចូល', kind: 'primary', onClick: function () {
+    { label: 'នាំចូល', kind: 'primary', onClick: function () {
       return api('importQuestions', pasted.value, pc.value, po.value).then(function (r) {
         r.questions.forEach(function (q) { S.ed.questions.push(toEd(q)); });
         markDirty(); render();
@@ -2304,9 +2355,7 @@ function cheatBadges(c) {
 }
 function viewResults() {
   var r = S.res, root = h('div', null);
-  root.append(h('div', { class: 'flex items-center gap-2 mb-2' },
-    btn('← ត្រឡប់ក្រោយ', 'ghost', goList, 'hidden md:inline-block'),
-    h('h2', { class: 'text-lg font-bold flex-1 min-w-0 md:truncate leading-snug' }, r.exam.title)));
+  root.append(subHead('results', r.exam));
   root.append(h('div', { class: 'tbar mb-3' },
     btn('ដាក់ពិន្ទុ (Speed-Grader)', 'soft', function () { openGrader(r.exam); }),
     btn('ដាក់ពិន្ទុស្វ័យប្រវត្តិឡើងវិញ', 'ghost', function () {
@@ -2586,9 +2635,7 @@ function openGrader(exam) {
 }
 function viewGrader() {
   var g = S.gr, root = h('div', null);
-  root.append(h('div', { class: 'flex flex-wrap items-center gap-2 mb-3' },
-    btn('← ត្រឡប់ក្រោយ', 'ghost', goList, 'hidden md:inline-block'),
-    h('h2', { class: 'text-lg font-bold flex-1 min-w-0 md:truncate leading-snug' }, g.exam.title)));
+  root.append(subHead('grader', g.exam));
   if (!g.data) { root.append(h('p', { class: 'text-slate-500' }, 'កំពុងផ្ទុក…')); return root; }
   var D = g.data;
   if (!D.questions.length) { root.append(h('div', { class: 'bg-white border border-dashed border-navy-200 rounded-2xl p-10 text-center text-slate-500' }, 'ការប្រឡងនេះគ្មានសំណួរឆ្លើយបកវែងទេ។')); return root; }
@@ -2629,7 +2676,7 @@ function viewGrader() {
   g.cards = [];
   var list = h('div', { class: 'space-y-3' });
   items.forEach(function (it) { list.append(gradeCard(it.s, it.q, g.mode)); });
-  if (!items.length) list.append(h('div', { class: 'bg-white border border-dashed border-mint-300 rounded-2xl p-8 text-center text-mint-700' }, 'គ្មានអ្វីត្រូវដាក់ពិន្ទុទៀតទេ 🎉'));
+  if (!items.length) list.append(h('div', { class: 'bg-white border border-dashed border-mint-300 rounded-2xl p-8 text-center text-mint-700' }, 'គ្មានអ្វីត្រូវដាក់ពិន្ទុទៀតទេ'));
   root.append(list);
   if (items.length) root.append(h('div', { class: 'sticky bottom-3 mt-4 flex justify-end' }, btn('រក្សាទុកពិន្ទុទាំងអស់ដែលបានកែ', 'primary', saveAllGrades, 'shadow-lg px-4 py-2')));
   return root;
@@ -2660,7 +2707,7 @@ function gradeCard(s, q, mode) {
   card.paint = paintState;
   var flags = (s.typing_flags || []).filter(function (f) { return f && f.question_id === q.question_id; });
   var hasFlag = flags.map(function (f) { return badge(f.type === 'paste_attempt' ? '⚠ ព្យាយាមបិទភ្ជាប់' : '⚠ វាយលឿនខុសធម្មតា', 'bg-[#fbf3df] text-[#8a6410]'); });
-  var aiBtn = btn('✨ AI ជំនួយ', 'soft', function () {
+  var aiBtn = btn('AI ជំនួយ', 'soft', function () {
     if (!S.me.has_gemini_key) { toast('សូមរក្សាទុក Gemini API Key ក្នុងការកំណត់ជាមុនសិន។', 'error'); return; }
     aiBtn.disabled = true;
     safe(function () {
