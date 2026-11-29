@@ -815,7 +815,11 @@ function renderNav() {
 function sectionOf(q) {
   var secs = (S.exam && S.exam.sections) || [];
   if (!secs.length || !q || !q.section) return null;
-  for (var k = 0; k < secs.length; k++) if (secs[k].section_id === q.section) return { section_id: secs[k].section_id, no: k + 1, title: secs[k].title, points: secs[k].points };
+  var KIND = { CLOSED: 'ទម្រង់បិទ', OPEN: 'ទម្រង់បើក', PISA: 'PISA' };
+  for (var k = 0; k < secs.length; k++) if (secs[k].section_id === q.section) {
+    var t = secs[k].title || '', kind = KIND[secs[k].type];
+    return { section_id: secs[k].section_id, no: k + 1, title: kind && t.indexOf(kind) < 0 ? (t ? t + ' (' + kind + ')' : kind) : t, points: secs[k].points };
+  }
   return null;
 }
 function go(i) {

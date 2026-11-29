@@ -2099,6 +2099,11 @@ function splitHalf(total, n) {
   for (var i = 0; i < n; i++) out.push((base + (i < extra ? 1 : 0)) / 2);
   return out;
 }
+// Section kinds: '' mixed · CLOSED (auto-graded) · OPEN (open-ended) · PISA (any type, PISA style) · or one question type.
+var SEC_KINDS = { CLOSED: { label: 'ទម្រង់បិទ', types: ['MCQ', 'TRUE_FALSE', 'FILL_BLANK', 'MATCHING'] }, OPEN: { label: 'ទម្រង់បើក', types: ['OPEN_ENDED'] }, PISA: { label: 'PISA', types: null } };
+function secTypes(kind) { if (!kind) return TYPES.slice(); if (SEC_KINDS[kind]) return (SEC_KINDS[kind].types || TYPES).slice(); return [kind]; }
+function secAllows(kind, t) { return secTypes(kind).indexOf(t) >= 0; }
+function secKindLabel(kind) { return !kind ? 'ចម្រុះ' : SEC_KINDS[kind] ? SEC_KINDS[kind].label : TYPE_LABEL[kind]; }
 function secOf(id) { return id ? ((S.ed && S.ed.sections) || []).filter(function (x) { return x.section_id === id; })[0] || null : null; }
 function applySectionPoints(ed) {
   (ed.sections || []).forEach(function (sec) {
@@ -2127,24 +2132,26 @@ function addSection() {
 }
 function moveToSection(q, sid) {
   var ed = S.ed, sec = secOf(sid);
-  if (sec && sec.type && q.question_type !== sec.type) {
-    var nq = blankQ(sec.type); nq.key = q.key; nq.question_id = q.question_id; nq.question_text = q.question_text; nq.points = q.points;
+  if (sec && sec.type && !secAllows(sec.type, q.question_type)) {
+    var nq = blankQ(secTypes(sec.type)[0]); nq.key = q.key; nq.question_id = q.question_id; nq.question_text = q.question_text; nq.points = q.points;
     ed.questions[ed.questions.indexOf(q)] = nq; q = nq;
-    toast('សំណួរត្រូវបានប្ដូរជាប្រភេទ ' + TYPE_LABEL[sec.type] + ' (សូមពិនិត្យចម្លើយឡើងវិញ)');
+    toast('សំណួរត្រូវបានប្ដូរជាប្រភេទ ' + TYPE_LABEL[nq.question_type] + ' (សូមពិនិត្យចម្លើយឡើងវិញ)');
   }
   q.section_id = sec ? sec.section_id : '';
   markDirty(); render();
 }
 // Imported / AI questions go to the first section of the same type, else the last mixed section.
-function pickSection(type) {
+function pickSection(type, pisa) {
   var secs = (S.ed && S.ed.sections) || [];
-  var same = secs.filter(function (x) { return x.type === type; })[0];
-  if (same) return same.section_id;
+  var hit = (pisa && secs.filter(function (x) { return x.type === 'PISA'; })[0])
+    || secs.filter(function (x) { return x.type === type; })[0]
+    || secs.filter(function (x) { return x.type && x.type !== 'PISA' && SEC_KINDS[x.type] && secAllows(x.type, type); })[0];
+  if (hit) return hit.section_id;
   var mixed = secs.filter(function (x) { return !x.type; });
   return mixed.length ? mixed[mixed.length - 1].section_id : '';
 }
-function addImported(list) {
-  (list || []).forEach(function (q) { var e = toEd(q); e.section_id = pickSection(e.question_type); S.ed.questions.push(e); });
+function addImported(list, pisa) {
+  (list || []).forEach(function (q) { var e = toEd(q); e.section_id = pickSection(e.question_type, pisa); S.ed.questions.push(e); });
 }
 function addQuestionRow(sec) {
   var ed = S.ed;
@@ -2152,8 +2159,9 @@ function addQuestionRow(sec) {
     var q = blankQ(type); q.section_id = sec ? sec.section_id : '';
     ed.questions.push(q); markDirty(); render();
   };
-  if (sec && sec.type) return h('div', { class: 'flex flex-wrap items-center gap-2 px-1' }, btn('+ សំណួរ' + TYPE_LABEL[sec.type] + 'ក្នុងផ្នែកនេះ', 'soft', function () { add(sec.type); }));
-  var sel = h('select', { class: 'inp w-auto' }, TYPES.map(function (t) { return h('option', { value: t }, TYPE_LABEL[t]); }));
+  var allowed = secTypes(sec ? sec.type : '');
+  if (allowed.length === 1) return h('div', { class: 'flex flex-wrap items-center gap-2 px-1' }, btn('+ សំណួរ' + TYPE_LABEL[allowed[0]] + 'ក្នុងផ្នែកនេះ', 'soft', function () { add(allowed[0]); }));
+  var sel = h('select', { class: 'inp w-auto' }, allowed.map(function (t) { return h('option', { value: t }, TYPE_LABEL[t]); }));
   return h('div', { class: 'flex flex-wrap items-center gap-2 px-1' }, sel, btn(sec ? '+ សំណួរក្នុងផ្នែកនេះ' : '+ បន្ថែមសំណួរ', sec ? 'soft' : 'navy', function () { add(sel.value); }));
 }
 function sectionHeader(sec, si, locked) {
@@ -2161,15 +2169,21 @@ function sectionHeader(sec, si, locked) {
   var qs = ed.questions.filter(function (q) { return q.section_id === sec.section_id; });
   var sum = qs.reduce(function (t, q) { return t + num(q.points); }, 0);
   var title = h('input', { class: 'inp sec-name', maxlength: 100, value: sec.title, placeholder: 'ឈ្មោះផ្នែក', oninput: function () { sec.title = title.value; markDirty(); } });
-  var type = h('select', { class: 'inp w-auto', title: 'ប្រភេទសំណួរក្នុងផ្នែកនេះ', onchange: function () {
+  var type = h('select', { class: 'inp w-auto', title: 'ទម្រង់សំណួរក្នុងផ្នែកនេះ', onchange: function () {
     sec.type = type.value;
     if (sec.type) {
       var moved = 0;
-      ed.questions.forEach(function (q) { if (q.section_id === sec.section_id && q.question_type !== sec.type) { q.section_id = ''; moved++; } });
-      if (moved) toast('បានផ្លាស់ ' + moved + ' សំណួរដែលមិនមែនជា ' + TYPE_LABEL[sec.type] + ' ទៅ «គ្មានផ្នែក»');
+      ed.questions.forEach(function (q) { if (q.section_id === sec.section_id && !secAllows(sec.type, q.question_type)) { q.section_id = ''; moved++; } });
+      if (moved) toast('បានផ្លាស់ ' + moved + ' សំណួរដែលមិនត្រូវនឹងទម្រង់ «' + secKindLabel(sec.type) + '» ទៅ «គ្មានផ្នែក»');
     }
     markDirty(); render();
-  } }, h('option', { value: '' }, 'ចម្រុះ (គ្រប់ប្រភេទ)'), TYPES.map(function (t) { return h('option', { value: t }, TYPE_LABEL[t]); }));
+  } },
+    h('optgroup', { label: 'ទម្រង់' },
+      h('option', { value: '' }, 'ចម្រុះ (គ្រប់ប្រភេទ)'),
+      h('option', { value: 'CLOSED' }, 'ទម្រង់បិទ (ពហុជម្រើស ពិត/មិនពិត បំពេញ ផ្គូផ្គង)'),
+      h('option', { value: 'OPEN' }, 'ទម្រង់បើក (ឆ្លើយបកវែង)'),
+      h('option', { value: 'PISA' }, 'PISA (សំណួរតាមស្ថានភាព)')),
+    h('optgroup', { label: 'ប្រភេទតែមួយ' }, TYPES.map(function (t) { return h('option', { value: t }, TYPE_LABEL[t]); })));
   type.value = sec.type || '';
   var pts = h('input', { class: 'inp w-24', type: 'number', min: 0, step: 0.5, value: Number(sec.points) > 0 ? sec.points : '', placeholder: 'តាមសំណួរ', title: 'ពិន្ទុសរុបនៃផ្នែក (ទុកទទេ = កំណត់តាមសំណួរនីមួយៗ)',
     onchange: function () {
@@ -2181,6 +2195,8 @@ function sectionHeader(sec, si, locked) {
   var info = Number(sec.points) > 0
     ? (qs.length ? 'ពិន្ទុ ' + num(sec.points) + ' ចែកឱ្យ ' + qs.length + ' សំណួរ (' + splitHalf(Number(sec.points), qs.length).filter(function (v, k, a) { return a.indexOf(v) === k; }).join(' ឬ ') + ' ពិន្ទុក្នុងមួយសំណួរ)' : 'ពិន្ទុ ' + num(sec.points) + ' (មិនទាន់មានសំណួរ)')
     : qs.length + ' សំណួរ · ' + num(sum) + ' ពិន្ទុ (កំណត់តាមសំណួរនីមួយៗ)';
+  if (sec.type === 'PISA') info = 'PISA · ' + info + ' · សំណួរដែល AI បង្កើតក្នុងរបៀប PISA ចូលផ្នែកនេះដោយស្វ័យប្រវត្តិ';
+  else if (sec.type) info = secKindLabel(sec.type) + ' · ' + info;
   var box = h('div', { class: 'sec-card' },
     h('div', { class: 'flex flex-wrap items-center gap-2' },
       h('span', { class: 'sec-no' }, 'ផ្នែក ' + (si + 1)),
@@ -2217,7 +2233,12 @@ function questionCard(q, i, no) {
     ed.questions[i] = nq; markDirty(); render();
   } }, TYPES.map(function (t) { return h('option', { value: t }, TYPE_LABEL[t]); }));
   typeSel.value = q.question_type;
-  if (sec && sec.type) { typeSel.disabled = true; typeSel.title = 'ផ្នែកនេះទទួលតែប្រភេទ ' + TYPE_LABEL[sec.type]; }
+  if (sec && sec.type) {
+    var allowed = secTypes(sec.type);
+    Array.prototype.forEach.call(typeSel.options, function (o) { if (allowed.indexOf(o.value) < 0) o.disabled = true; });
+    if (allowed.length === 1) typeSel.disabled = true;
+    typeSel.title = 'ផ្នែកនេះ៖ ' + secKindLabel(sec.type);
+  }
   var text = h('textarea', { class: 'inp', rows: 2, maxlength: 2000, placeholder: q.question_type === 'FILL_BLANK' ? 'សរសេរសំណួរ ហើយប្រើ ____ ជំនួសចន្លោះ' : 'សរសេរសំណួរនៅទីនេះ', oninput: function () { q.question_text = text.value; markDirty(); } });
   text.value = q.question_text;
   var pts = h('input', { class: 'inp w-20', type: 'number', min: 0.5, max: 100, step: 0.5, value: q.points, oninput: function () { q.points = pts.value; markDirty(); },
@@ -2347,7 +2368,7 @@ function aiModal() {
       if (pv) { params.style = 'pisa'; params.pisa_domain = pv.domain; params.pisa_level = pv.level; params.units = pv.units; params.per_unit = pv.per; params.pisa_types = pv.types; }
       return api('generateQuestions', params)
         .then(function (r) {
-          addImported(r.questions);
+          addImported(r.questions, !!pv);
           markDirty(); render();
           toast('បានបង្កើត ' + r.questions.length + ' សំណួរ' + (r.dropped ? (' (រំលង ' + r.dropped + ' ដែលមិនត្រឹមត្រូវ)') : '') + '។ សូមពិនិត្យ រួចរក្សាទុក។');
         });
@@ -2503,7 +2524,7 @@ function importModal() {
     { label: 'បោះបង់', kind: 'ghost' },
     { label: 'នាំចូល', kind: 'primary', onClick: function () {
       return api('importQuestions', pasted.value, pc.value, po.value).then(function (r) {
-        addImported(r.questions);
+        addImported(r.questions, pz.isPisa());
         markDirty(); render();
         toast('បាននាំចូល ' + r.questions.length + ' សំណួរ' + (r.dropped ? (' (រំលង ' + r.dropped + ')') : '') + '។ សូមពិនិត្យ រួចរក្សាទុក។');
         if (r.errors && r.errors.length) setTimeout(function () { toast('ធាតុដែលរំលង៖ ' + r.errors.join(' | '), 'error'); }, 400);
