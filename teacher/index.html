@@ -256,6 +256,11 @@ body{background:#f6f8fb!important}
   .roster-tbl td:nth-child(4){grid-area:g}.roster-tbl td:nth-child(5){grid-area:c}.roster-tbl td:nth-child(6){grid-area:t}
   .roster-tbl tbody,.roster-tbl{display:block;width:100%}
 }
+/* ---- Exam sections in the editor ---- */
+.sec-intro{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:1.5px dashed #c9d5e3;border-radius:18px;padding:14px 16px}
+.sec-card{background:#eef2f7;border:1px solid #dde5ef;border-left:5px solid #1a9871;border-radius:16px;padding:12px 14px;margin-top:10px}
+.sec-no{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:99px;background:#0f2a4a;color:#fff;font-weight:700;font-size:13px;white-space:nowrap}
+.sec-name{flex:1;min-width:160px;font-weight:700}
 /* ---- Final pass: sub-page banner, trash icon, sign-in side panel ---- */
 .pbanner.sub{padding:16px 18px}
 @media (min-width:640px){.pbanner.sub{padding:18px 22px}}
@@ -1645,7 +1650,7 @@ function importQuestionsFile() {
     if (!items.length) { toast('ឯកសារមិនមានសំណួរទេ។ សូមបំពេញសន្លឹកទីមួយ «សំណួរ»។', 'error'); return; }
     safe(function () {
       return api('importQuestions', JSON.stringify({ questions: items }), 1, 5).then(function (r) {
-        r.questions.forEach(function (q) { S.ed.questions.push(toEd(q)); });
+        addImported(r.questions);
         markDirty(); render();
         toast('បាននាំចូល ' + r.questions.length + ' សំណួរ' + (r.dropped ? (' (រំលង ' + r.dropped + ')') : '') + '។ សូមពិនិត្យ រួចរក្សាទុក។');
         if (r.errors && r.errors.length) {
@@ -1985,6 +1990,7 @@ function blankQ(type) {
 function toEd(q) {
   var e = blankQ(q.question_type);
   e.question_id = q.question_id || '';
+  e.section_id = q.section_id || '';
   e.question_text = q.question_text;
   e.points = q.points;
   e.rubric_criteria = q.rubric_criteria || '';
@@ -2004,7 +2010,7 @@ function toEd(q) {
   return e;
 }
 function fromEd(e) {
-  var out = { question_id: e.question_id, question_type: e.question_type, question_text: e.question_text, points: e.points, rubric_criteria: '' };
+  var out = { question_id: e.question_id, section_id: e.section_id || '', question_type: e.question_type, question_text: e.question_text, points: half(e.points), rubric_criteria: '' };
   switch (e.question_type) {
     case 'MCQ': out.options = e.mcq.options; out.correct_answer = e.mcq.correct; break;
     case 'TRUE_FALSE': out.correct_answer = e.tf; break;
@@ -2020,10 +2026,12 @@ function fromEd(e) {
 }
 function openEditor(exam) {
   S.view = 'editor';
-  S.ed = { exam: exam, questions: [], dirty: false, loading: true };
+  S.ed = { exam: exam, questions: [], sections: [], dirty: false, loading: true };
   render();
   safe(function () {
-    return api('getQuestions', exam.exam_id).then(function (qs) {
+    return api('getQuestions', exam.exam_id).then(function (r) {
+      var qs = Array.isArray(r) ? r : (r.questions || []);
+      S.ed.sections = Array.isArray(r) ? [] : (r.sections || []);
       S.ed.questions = qs.map(toEd); S.ed.loading = false; render();
     });
   });
@@ -2056,28 +2064,171 @@ function viewEditor() {
   if (ed.loading) { root.append(h('p', { class: 'text-slate-500' }, 'កំពុងផ្ទុក…')); return root; }
   var fs = h('fieldset', { disabled: locked, class: 'space-y-3' });
   if (!ed.questions.length) fs.append(h('div', { class: 'bg-white border border-dashed border-navy-200 rounded-2xl p-10 text-center text-slate-500' }, 'មិនទាន់មានសំណួរទេ។ បន្ថែមដោយដៃ ឬបង្កើតដោយ AI។'));
-  ed.questions.forEach(function (q, i) { fs.append(questionCard(q, i)); });
+  applySectionPoints(ed);
+  var secs = ed.sections || [];
+  var no = 0;
+  if (!locked && !secs.length) {
+    fs.append(h('div', { class: 'sec-intro' },
+      h('div', { class: 'min-w-0' }, h('b', { class: 'block' }, 'បែងចែកវិញ្ញាសាជាផ្នែក'),
+        h('span', { class: 'text-[13.5px] text-muted' }, 'ឧ. ផ្នែក ក៖ ពហុជម្រើស ២០ ពិន្ទុ · ផ្នែក ខ៖ ឆ្លើយបកវែង ១០ ពិន្ទុ។ ពិន្ទុផ្នែកត្រូវចែកឱ្យសំណួរដោយស្វ័យប្រវត្តិ។')),
+      btn('+ បង្កើតផ្នែក', 'primary', function () { addSection(); }, 'shrink-0')));
+  }
+  var loose = ed.questions.filter(function (q) { return !secOf(q.section_id); });
+  if (secs.length && loose.length) fs.append(h('h3', { class: 'sec-title mt-2' }, 'សំណួរមិនទាន់ដាក់ក្នុងផ្នែក'));
+  loose.forEach(function (q) { fs.append(questionCard(q, ed.questions.indexOf(q), ++no)); });
+  secs.forEach(function (sec, si) {
+    fs.append(sectionHeader(sec, si, locked));
+    var qs = ed.questions.filter(function (q) { return q.section_id === sec.section_id; });
+    if (!qs.length) fs.append(h('div', { class: 'text-sm text-muted px-2' }, 'មិនទាន់មានសំណួរក្នុងផ្នែកនេះទេ។'));
+    qs.forEach(function (q) { fs.append(questionCard(q, ed.questions.indexOf(q), ++no)); });
+    if (!locked) fs.append(addQuestionRow(sec));
+  });
   root.append(fs);
   if (!locked) {
-    var sel = h('select', { class: 'inp w-auto' }, TYPES.map(function (t) { return h('option', { value: t }, TYPE_LABEL[t]); }));
-    root.append(h('div', { class: 'mt-4 flex flex-wrap items-center gap-2' },
-      sel, btn('+ បន្ថែមសំណួរ', 'navy', function () { ed.questions.push(blankQ(sel.value)); markDirty(); render(); window.scrollTo(0, document.body.scrollHeight); }),
-      h('span', { class: 'text-sm text-slate-500 ml-auto' }, 'សរុប ' + ed.questions.length + ' សំណួរ · ' + num(ed.questions.reduce(function (s, q) { return s + num(q.points); }, 0)) + ' ពិន្ទុ')));
+    var total = num(ed.questions.reduce(function (s, q) { return s + num(q.points); }, 0));
+    var summary = h('span', { class: 'text-sm text-slate-500 ml-auto' }, 'សរុប ' + ed.questions.length + ' សំណួរ · ' + total + ' ពិន្ទុ' + (secs.length ? ' · ' + secs.length + ' ផ្នែក' : ''));
+    if (secs.length) root.append(h('div', { class: 'mt-4 flex flex-wrap items-center gap-2' }, btn('+ បន្ថែមផ្នែក', 'navy', function () { addSection(); }), summary));
+    else root.append(h('div', { class: 'mt-4 flex flex-wrap items-center gap-2' }, addQuestionRow(null), summary));
   }
   return root;
 }
-function questionCard(q, i) {
+// ---------- Sections (ផ្នែក): {section_id, title, type ('' = mixed), points (0 = set per question)} ----------
+function half(x) { return Math.round(Number(x) * 2) / 2; }
+function splitHalf(total, n) {
+  var units = Math.round(total * 2), base = Math.floor(units / n), extra = units - base * n, out = [];
+  for (var i = 0; i < n; i++) out.push((base + (i < extra ? 1 : 0)) / 2);
+  return out;
+}
+function secOf(id) { return id ? ((S.ed && S.ed.sections) || []).filter(function (x) { return x.section_id === id; })[0] || null : null; }
+function applySectionPoints(ed) {
+  (ed.sections || []).forEach(function (sec) {
+    if (!(Number(sec.points) > 0)) return;
+    var qs = ed.questions.filter(function (q) { return q.section_id === sec.section_id; });
+    if (!qs.length) return;
+    var parts = splitHalf(Number(sec.points), qs.length);
+    qs.forEach(function (q, k) { q.points = parts[k]; });
+  });
+}
+// Save order = what the teacher sees: questions without a section first, then each section in order.
+function orderedQuestions(ed) {
+  var out = ed.questions.filter(function (q) { return !secOf(q.section_id); });
+  (ed.sections || []).forEach(function (sec) { out = out.concat(ed.questions.filter(function (q) { return q.section_id === sec.section_id; })); });
+  return out;
+}
+function newSecId() { return 'S' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
+function addSection() {
   var ed = S.ed;
-  function mv(d) { var j = i + d; if (j < 0 || j >= ed.questions.length) return; var t = ed.questions[i]; ed.questions[i] = ed.questions[j]; ed.questions[j] = t; markDirty(); render(); }
+  ed.sections = ed.sections || [];
+  if (ed.sections.length >= 20) { toast('ផ្នែកច្រើនពេក (អតិបរមា ២០)។', 'error'); return; }
+  var sec = { section_id: newSecId(), title: 'ផ្នែកទី ' + (ed.sections.length + 1), type: '', points: 0 };
+  // the first section takes the questions that already exist
+  if (!ed.sections.length) ed.questions.forEach(function (q) { if (!q.section_id) q.section_id = sec.section_id; });
+  ed.sections.push(sec); markDirty(); render();
+}
+function moveToSection(q, sid) {
+  var ed = S.ed, sec = secOf(sid);
+  if (sec && sec.type && q.question_type !== sec.type) {
+    var nq = blankQ(sec.type); nq.key = q.key; nq.question_id = q.question_id; nq.question_text = q.question_text; nq.points = q.points;
+    ed.questions[ed.questions.indexOf(q)] = nq; q = nq;
+    toast('សំណួរត្រូវបានប្ដូរជាប្រភេទ ' + TYPE_LABEL[sec.type] + ' (សូមពិនិត្យចម្លើយឡើងវិញ)');
+  }
+  q.section_id = sec ? sec.section_id : '';
+  markDirty(); render();
+}
+// Imported / AI questions go to the first section of the same type, else the last mixed section.
+function pickSection(type) {
+  var secs = (S.ed && S.ed.sections) || [];
+  var same = secs.filter(function (x) { return x.type === type; })[0];
+  if (same) return same.section_id;
+  var mixed = secs.filter(function (x) { return !x.type; });
+  return mixed.length ? mixed[mixed.length - 1].section_id : '';
+}
+function addImported(list) {
+  (list || []).forEach(function (q) { var e = toEd(q); e.section_id = pickSection(e.question_type); S.ed.questions.push(e); });
+}
+function addQuestionRow(sec) {
+  var ed = S.ed;
+  var add = function (type) {
+    var q = blankQ(type); q.section_id = sec ? sec.section_id : '';
+    ed.questions.push(q); markDirty(); render();
+  };
+  if (sec && sec.type) return h('div', { class: 'flex flex-wrap items-center gap-2 px-1' }, btn('+ សំណួរ' + TYPE_LABEL[sec.type] + 'ក្នុងផ្នែកនេះ', 'soft', function () { add(sec.type); }));
+  var sel = h('select', { class: 'inp w-auto' }, TYPES.map(function (t) { return h('option', { value: t }, TYPE_LABEL[t]); }));
+  return h('div', { class: 'flex flex-wrap items-center gap-2 px-1' }, sel, btn(sec ? '+ សំណួរក្នុងផ្នែកនេះ' : '+ បន្ថែមសំណួរ', sec ? 'soft' : 'navy', function () { add(sel.value); }));
+}
+function sectionHeader(sec, si, locked) {
+  var ed = S.ed;
+  var qs = ed.questions.filter(function (q) { return q.section_id === sec.section_id; });
+  var sum = qs.reduce(function (t, q) { return t + num(q.points); }, 0);
+  var title = h('input', { class: 'inp sec-name', maxlength: 100, value: sec.title, placeholder: 'ឈ្មោះផ្នែក', oninput: function () { sec.title = title.value; markDirty(); } });
+  var type = h('select', { class: 'inp w-auto', title: 'ប្រភេទសំណួរក្នុងផ្នែកនេះ', onchange: function () {
+    sec.type = type.value;
+    if (sec.type) {
+      var moved = 0;
+      ed.questions.forEach(function (q) { if (q.section_id === sec.section_id && q.question_type !== sec.type) { q.section_id = ''; moved++; } });
+      if (moved) toast('បានផ្លាស់ ' + moved + ' សំណួរដែលមិនមែនជា ' + TYPE_LABEL[sec.type] + ' ទៅ «គ្មានផ្នែក»');
+    }
+    markDirty(); render();
+  } }, h('option', { value: '' }, 'ចម្រុះ (គ្រប់ប្រភេទ)'), TYPES.map(function (t) { return h('option', { value: t }, TYPE_LABEL[t]); }));
+  type.value = sec.type || '';
+  var pts = h('input', { class: 'inp w-24', type: 'number', min: 0, step: 0.5, value: Number(sec.points) > 0 ? sec.points : '', placeholder: 'តាមសំណួរ', title: 'ពិន្ទុសរុបនៃផ្នែក (ទុកទទេ = កំណត់តាមសំណួរនីមួយៗ)',
+    onchange: function () {
+      var v = half(pts.value) || 0;
+      if (v && qs.length && v < 0.5 * qs.length) { toast('ពិន្ទុផ្នែកតិចពេក៖ យ៉ាងតិច ' + (0.5 * qs.length) + ' សម្រាប់ ' + qs.length + ' សំណួរ។', 'error'); pts.value = sec.points || ''; return; }
+      sec.points = v; markDirty(); render();
+    } });
+  function mvSec(d) { var j = si + d; if (j < 0 || j >= ed.sections.length) return; var t = ed.sections[si]; ed.sections[si] = ed.sections[j]; ed.sections[j] = t; markDirty(); render(); }
+  var info = Number(sec.points) > 0
+    ? (qs.length ? 'ពិន្ទុ ' + num(sec.points) + ' ចែកឱ្យ ' + qs.length + ' សំណួរ (' + splitHalf(Number(sec.points), qs.length).filter(function (v, k, a) { return a.indexOf(v) === k; }).join(' ឬ ') + ' ពិន្ទុក្នុងមួយសំណួរ)' : 'ពិន្ទុ ' + num(sec.points) + ' (មិនទាន់មានសំណួរ)')
+    : qs.length + ' សំណួរ · ' + num(sum) + ' ពិន្ទុ (កំណត់តាមសំណួរនីមួយៗ)';
+  var box = h('div', { class: 'sec-card' },
+    h('div', { class: 'flex flex-wrap items-center gap-2' },
+      h('span', { class: 'sec-no' }, 'ផ្នែក ' + (si + 1)),
+      title, type,
+      h('label', { class: 'flex items-center gap-1 text-sm' }, 'ពិន្ទុផ្នែក', pts),
+      locked ? null : h('span', { class: 'flex items-center gap-1 ml-auto' },
+        h('button', { type: 'button', class: 'px-2 text-slate-500 hover:text-navy-900', title: 'ឡើងលើ', onclick: function () { mvSec(-1); } }, '↑'),
+        h('button', { type: 'button', class: 'px-2 text-slate-500 hover:text-navy-900', title: 'ចុះក្រោម', onclick: function () { mvSec(1); } }, '↓'),
+        trashBtn('លុបផ្នែក', function () {
+          confirmBox('លុបផ្នែក', 'លុបផ្នែក «' + sec.title + '»? សំណួរក្នុងផ្នែកនេះនឹងមិនត្រូវលុបទេ គឺផ្លាស់ទៅ «គ្មានផ្នែក»។', 'លុបផ្នែក', true).then(function (ok) {
+            if (!ok) return;
+            ed.questions.forEach(function (q) { if (q.section_id === sec.section_id) q.section_id = ''; });
+            ed.sections.splice(si, 1); markDirty(); render();
+          });
+        }))),
+    h('div', { class: 'text-[13px] text-muted mt-2' }, info));
+  return box;
+}
+function questionCard(q, i, no) {
+  var ed = S.ed;
+  var sec = secOf(q.section_id);
+  // move up/down within the same section
+  function mv(d) {
+    var key = sec ? sec.section_id : '';
+    for (var j = i + d; j >= 0 && j < ed.questions.length; j += d) {
+      var o = secOf(ed.questions[j].section_id);
+      if ((o ? o.section_id : '') === key) { var t = ed.questions[i]; ed.questions[i] = ed.questions[j]; ed.questions[j] = t; markDirty(); render(); return; }
+    }
+  }
   var typeSel = h('select', { class: 'inp w-auto', value: q.question_type, onchange: function () {
     var keep = { question_id: q.question_id, text: q.question_text, points: q.points };
     var nq = blankQ(typeSel.value); nq.key = q.key; nq.question_id = keep.question_id; nq.question_text = keep.text; nq.points = keep.points;
+    nq.section_id = q.section_id;
     ed.questions[i] = nq; markDirty(); render();
   } }, TYPES.map(function (t) { return h('option', { value: t }, TYPE_LABEL[t]); }));
   typeSel.value = q.question_type;
+  if (sec && sec.type) { typeSel.disabled = true; typeSel.title = 'ផ្នែកនេះទទួលតែប្រភេទ ' + TYPE_LABEL[sec.type]; }
   var text = h('textarea', { class: 'inp', rows: 2, maxlength: 2000, placeholder: q.question_type === 'FILL_BLANK' ? 'សរសេរសំណួរ ហើយប្រើ ____ ជំនួសចន្លោះ' : 'សរសេរសំណួរនៅទីនេះ', oninput: function () { q.question_text = text.value; markDirty(); } });
   text.value = q.question_text;
-  var pts = h('input', { class: 'inp w-20', type: 'number', min: 0.25, max: 100, step: 0.25, value: q.points, oninput: function () { q.points = pts.value; markDirty(); } });
+  var pts = h('input', { class: 'inp w-20', type: 'number', min: 0.5, max: 100, step: 0.5, value: q.points, oninput: function () { q.points = pts.value; markDirty(); },
+    onchange: function () { q.points = half(pts.value) || 0.5; pts.value = q.points; } });
+  if (sec && Number(sec.points) > 0) { pts.disabled = true; pts.title = 'ពិន្ទុត្រូវចែកពីពិន្ទុផ្នែកដោយស្វ័យប្រវត្តិ'; }
+  var secSel = null;
+  if ((ed.sections || []).length) {
+    secSel = h('select', { class: 'inp w-auto text-sm', title: 'ផ្លាស់ទៅផ្នែក', onchange: function () { moveToSection(q, secSel.value); } },
+      h('option', { value: '' }, 'គ្មានផ្នែក'), ed.sections.map(function (x, k) { return h('option', { value: x.section_id }, 'ផ្នែក ' + (k + 1) + (x.title ? '៖ ' + x.title : '')); }));
+    secSel.value = sec ? sec.section_id : '';
+  }
   var body = h('div', { class: 'mt-3' });
   var rn = 'r_' + q.key;
   if (q.question_type === 'MCQ') {
@@ -2128,8 +2279,8 @@ function questionCard(q, i) {
   }
   return h('div', { class: 'hm-card p-4' },
     h('div', { class: 'flex flex-wrap items-center gap-2 mb-2' },
-      h('span', { class: 'w-8 h-8 rounded-full bg-navy-800 text-white flex items-center justify-center text-sm font-bold' }, i + 1),
-      typeSel,
+      h('span', { class: 'w-8 h-8 rounded-full bg-navy-800 text-white flex items-center justify-center text-sm font-bold' }, no || i + 1),
+      typeSel, secSel,
       h('div', { class: 'flex items-center gap-1 ml-auto text-sm' }, 'ពិន្ទុ', pts),
       h('button', { type: 'button', class: 'px-2 text-slate-400 hover:text-navy-900', title: 'ឡើងលើ', onclick: function () { mv(-1); } }, '↑'),
       h('button', { type: 'button', class: 'px-2 text-slate-400 hover:text-navy-900', title: 'ចុះក្រោម', onclick: function () { mv(1); } }, '↓'),
@@ -2139,8 +2290,9 @@ function questionCard(q, i) {
 function saveEditor() {
   var ed = S.ed;
   safe(function () {
-    return api('saveQuestions', ed.exam.exam_id, ed.questions.map(fromEd)).then(function (r) {
-      ed.questions = r.questions.map(toEd); ed.dirty = false; render(); toast('បានរក្សាទុកសំណួរ');
+    applySectionPoints(ed);
+    return api('saveQuestions', ed.exam.exam_id, orderedQuestions(ed).map(fromEd), ed.sections).then(function (r) {
+      ed.sections = r.sections || []; ed.questions = r.questions.map(toEd); ed.dirty = false; render(); toast('បានរក្សាទុកសំណួរ');
       return reloadAll().then(function () {
         if (r.needs_regrade) {
           return confirmBox('ដាក់ពិន្ទុឡើងវិញ', 'ការប្រឡងនេះមានការដាក់ឆ្លើយរួចហើយ។ ចង់ដាក់ពិន្ទុស្វ័យប្រវត្តិឡើងវិញតាមចម្លើយថ្មីឬទេ? (ពិន្ទុដែលអ្នកដាក់ដោយដៃនឹងត្រូវរក្សាទុក)', 'ដាក់ពិន្ទុឡើងវិញ').then(function (ok) {
@@ -2174,8 +2326,8 @@ function aiModal() {
   diff.value = 'medium';
   var lang = h('select', { class: 'inp' }, h('option', { value: 'km' }, 'ភាសាខ្មែរ'), h('option', { value: 'en' }, 'English'));
   var grade = h('input', { class: 'inp', placeholder: 'ឧទាហរណ៍៖ ថ្នាក់ទី១២' });
-  var pc = h('input', { class: 'inp', type: 'number', min: 0.25, step: 0.25, value: 1 });
-  var po = h('input', { class: 'inp', type: 'number', min: 0.25, step: 0.25, value: 5 });
+  var pc = h('input', { class: 'inp', type: 'number', min: 0.5, step: 0.5, value: 1 });
+  var po = h('input', { class: 'inp', type: 'number', min: 0.5, step: 0.5, value: 5 });
   var countsBox = h('div', null, h('div', { class: 'text-sm font-medium mb-1' }, 'ចំនួនសំណួរតាមប្រភេទ'), cg);
   var pz = pisaControls(function (p) { countsBox.style.display = p ? 'none' : ''; });
   var body = h('div', null,
@@ -2195,7 +2347,7 @@ function aiModal() {
       if (pv) { params.style = 'pisa'; params.pisa_domain = pv.domain; params.pisa_level = pv.level; params.units = pv.units; params.per_unit = pv.per; params.pisa_types = pv.types; }
       return api('generateQuestions', params)
         .then(function (r) {
-          r.questions.forEach(function (q) { S.ed.questions.push(toEd(q)); });
+          addImported(r.questions);
           markDirty(); render();
           toast('បានបង្កើត ' + r.questions.length + ' សំណួរ' + (r.dropped ? (' (រំលង ' + r.dropped + ' ដែលមិនត្រឹមត្រូវ)') : '') + '។ សូមពិនិត្យ រួចរក្សាទុក។');
         });
@@ -2296,8 +2448,8 @@ function importModal() {
   diff.value = 'medium';
   var lang = h('select', { class: 'inp' }, h('option', { value: 'km' }, 'ភាសាខ្មែរ'), h('option', { value: 'en' }, 'English'));
   var grade = h('input', { class: 'inp', placeholder: 'ឧទាហរណ៍៖ ថ្នាក់ទី១២' });
-  var pc = h('input', { class: 'inp', type: 'number', min: 0.25, step: 0.25, value: 1 });
-  var po = h('input', { class: 'inp', type: 'number', min: 0.25, step: 0.25, value: 5 });
+  var pc = h('input', { class: 'inp', type: 'number', min: 0.5, step: 0.5, value: 1 });
+  var po = h('input', { class: 'inp', type: 'number', min: 0.5, step: 0.5, value: 5 });
   var pasted = h('textarea', { class: 'inp font-mono text-xs', rows: 8, placeholder: 'បិទភ្ជាប់ចម្លើយរបស់ AI នៅទីនេះ…' });
   var countsBox = h('div', null, h('div', { class: 'text-sm font-medium mb-1' }, 'ចំនួនសំណួរតាមប្រភេទ'), cg);
   var pz = pisaControls(function (p) { countsBox.style.display = p ? 'none' : ''; });
@@ -2351,7 +2503,7 @@ function importModal() {
     { label: 'បោះបង់', kind: 'ghost' },
     { label: 'នាំចូល', kind: 'primary', onClick: function () {
       return api('importQuestions', pasted.value, pc.value, po.value).then(function (r) {
-        r.questions.forEach(function (q) { S.ed.questions.push(toEd(q)); });
+        addImported(r.questions);
         markDirty(); render();
         toast('បាននាំចូល ' + r.questions.length + ' សំណួរ' + (r.dropped ? (' (រំលង ' + r.dropped + ')') : '') + '។ សូមពិនិត្យ រួចរក្សាទុក។');
         if (r.errors && r.errors.length) setTimeout(function () { toast('ធាតុដែលរំលង៖ ' + r.errors.join(' | '), 'error'); }, 400);
@@ -2719,7 +2871,7 @@ function gradeCard(s, q, mode) {
   var cur = s.grading[q.question_id];
   var answer = s.answers[q.question_id];
   var card = { s: s, q: q, ai: null, orig: cur && typeof cur.score === 'number' ? String(cur.score) : '', origFb: cur ? (cur.feedback || '') : '' };
-  var score = h('input', { class: 'inp w-24', type: 'number', min: 0, max: q.points, step: 0.25, value: card.orig, placeholder: '0–' + num(q.points) });
+  var score = h('input', { class: 'inp w-24', type: 'number', min: 0, max: q.points, step: 0.5, value: card.orig, placeholder: '0–' + num(q.points) });
   var fb = h('textarea', { class: 'inp', rows: 2, placeholder: 'មតិយោបល់ជូនសិស្ស (ស្រេចចិត្ត)' });
   fb.value = card.origFb;
   card.score = score; card.fb = fb;

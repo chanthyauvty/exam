@@ -225,6 +225,10 @@ input::placeholder,textarea::placeholder{color:#6b7280;opacity:1}
 .ex-btn.done{background:#1a9871}
 .ex-btn:disabled{opacity:.35;cursor:not-allowed}
 .qchip{width:40px!important;height:40px!important;border-radius:12px!important}
+/* ---- Exam sections (student) ---- */
+.ex-sec{display:inline-block;font-size:13px;font-weight:700;color:#12805c;background:#e8f8f2;border-radius:10px;padding:4px 12px}
+.nav-sec{flex-basis:100%;font-size:12.5px;font-weight:700;color:#5b6577;margin-top:4px}
+.nav-sec:first-child{margin-top:0}
 /* ---- App look: soft background, white surfaces, gentle page transition ---- */
 html,body{background:#f6f8fb!important}
 .page-in{animation:pageIn .22s ease-out}
@@ -753,6 +757,7 @@ function buildShell() {
   UI.progress = h('div', { style: 'width:0' });
   UI.nav = h('div', { class: 'flex flex-wrap gap-2' });
   UI.qhead = h('div', { class: 'flex items-center justify-between gap-2 mb-1' });
+  UI.sec = h('div', { class: 'ex-sec', style: 'display:none' });
   UI.canvasWrap = h('div', { class: 'rounded-xl overflow-hidden bg-white' });
   UI.bannerText = h('span');
   UI.banner = h('div', { class: 'hidden' }, [h('span', { class: 'inline-block w-4 h-4 flex-none' }, [icon('lock-code')]), UI.bannerText]);
@@ -774,7 +779,7 @@ function buildShell() {
         h('div', { class: 'min-w-0 flex-1' }, [h('b', { class: 'block truncate text-[14.5px]', text: S.name }), h('span', { class: 'text-[12.5px] text-muted', text: 'ID ' + S.sid })]),
         h('span', { class: 'ex-hint', text: 'ចុចលេខ ដើម្បីលោតទៅសំណួរ' })]),
       UI.nav,
-      h('div', { class: 'ex-card space-y-3' }, [UI.qhead, UI.canvasWrap, UI.banner, UI.answer])]),
+      h('div', { class: 'ex-card space-y-3' }, [UI.sec, UI.qhead, UI.canvasWrap, UI.banner, UI.answer])]),
     h('div', { class: 'ex-foot', style: 'padding-bottom:env(safe-area-inset-bottom)' }, [
       h('div', { class: 'max-w-3xl mx-auto flex gap-2.5 px-4 py-3' }, [UI.prev, UI.next])])]));
   updateStrikeLabel();
@@ -794,14 +799,24 @@ function isAnswered(q) {
 }
 function renderNav() {
   UI.nav.textContent = '';
-  var answered = 0;
+  var answered = 0, prevSec = null;
   S.qs.forEach(function (q, i) {
+    var sec = sectionOf(q);
+    if (sec && sec.section_id !== prevSec) UI.nav.appendChild(h('span', { class: 'nav-sec', text: 'ផ្នែក ' + kh(sec.no) }));
+    prevSec = sec ? sec.section_id : null;
     var ok = isAnswered(q); if (ok) answered++;
     var cls = i === S.cur ? 'qchip current' : (ok ? 'qchip answered' : 'qchip');
     UI.nav.appendChild(h('button', { class: cls, text: kh(i + 1), on: { click: function () { go(i); } } }));
   });
   if (UI.progress) UI.progress.style.width = (S.qs.length ? Math.round(answered / S.qs.length * 100) : 0) + '%';
   if (UI.answered) UI.answered.textContent = 'ឆ្លើយ ' + kh(answered) + '/' + kh(S.qs.length);
+}
+// Section of a question (from startExam's exam.sections), numbered 1..n; null when the exam has no sections.
+function sectionOf(q) {
+  var secs = (S.exam && S.exam.sections) || [];
+  if (!secs.length || !q || !q.section) return null;
+  for (var k = 0; k < secs.length; k++) if (secs[k].section_id === q.section) return { section_id: secs[k].section_id, no: k + 1, title: secs[k].title, points: secs[k].points };
+  return null;
 }
 function go(i) {
   if (i < 0 || i >= S.qs.length) return;
@@ -810,6 +825,9 @@ function go(i) {
 function renderQuestion() {
   var q = S.qs[S.cur];
   UI.qhead.textContent = '';
+  var sec = sectionOf(q);
+  UI.sec.style.display = sec ? '' : 'none';
+  UI.sec.textContent = sec ? ('ផ្នែក ' + kh(sec.no) + (sec.title ? ' · ' + sec.title : '') + (sec.points ? ' · ' + kh(sec.points) + ' ពិន្ទុ' : '')) : '';
   UI.qhead.appendChild(h('span', { class: 'ex-qno', text: 'សំណួរទី ' + kh(S.cur + 1) + ' / ' + kh(S.qs.length) }));
   UI.qhead.appendChild(h('span', { class: 'ex-pts', text: kh(q.points) + ' ពិន្ទុ' }));
   UI.canvasWrap.textContent = '';
