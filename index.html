@@ -633,13 +633,17 @@ function exitFS() {
 function beginExam(d) {
   if (d.student) { S.name = d.student.student_name; S.sid = d.student.student_id; }
   var prev = liveGet();
-  var local = (prev && prev.t === S.t && prev.code === S.code && prev.sid === S.sid && prev.ans) ? prev.ans : {};
+  var same = !!(prev && prev.t === S.t && prev.code === S.code && prev.sid === S.sid);
+  var local = (same && prev.ans) ? prev.ans : {};
+  // Server start time lives in CacheService (can be evicted): never give back time the student already used.
+  var rem = d.remaining_seconds;
+  if (same && prev.endWall) rem = Math.min(rem, Math.max(0, Math.round((prev.endWall - Date.now()) / 1000)));
   S.exam = d.exam; S.qs = d.questions; S.ans = Object.assign({}, d.saved_answers || {}, local); S.cur = 0;
-  liveSet({ t: S.t, code: S.code, sid: S.sid, name: S.name, title: d.exam.title, ans: S.ans, at: (prev && prev.at) || Date.now() }); S.readLeft = {}; S.strikes = Number(d.strikes) || 0; S.events = []; S.flags = [];
+  liveSet({ t: S.t, code: S.code, sid: S.sid, name: S.name, title: d.exam.title, ans: S.ans, at: (prev && prev.at) || Date.now(), endWall: (same && prev.endWall) || (Date.now() + rem * 1000) }); S.readLeft = {}; S.strikes = Number(d.strikes) || 0; S.events = []; S.flags = [];
   S.lastSaved = JSON.stringify(S.ans);
   if (S.strikes || Object.keys(S.ans).length) S.events.push({ t: 0, type: 'resume', detail: 'strikes ' + S.strikes + ', answers ' + Object.keys(S.ans).length });
-  S.t0 = Date.now(); S.endAt = performance.now() + d.remaining_seconds * 1000;
-  S.started = true; S.finished = false; S.paused = false;
+  S.t0 = Date.now(); S.endAt = performance.now() + rem * 1000;
+  S.started = true; S.finished = false; S.paused = false; S.timeUp = false;
   S.lockStrike = true; setTimeout(function () { S.lockStrike = false; }, 2500);
   S.events.push({ t: 0, type: 'start', detail: S.fsOK ? 'fullscreen' : 'no_fullscreen' });
   buildWatermark();
@@ -904,10 +908,13 @@ function updateClock() {
   var left = (S.endAt - performance.now()) / 1000;
   UI.timerText.textContent = fmt(left);
   UI.timer.className = 'ex-timer' + (left <= 60 ? ' crit' : left <= 300 ? ' low' : '');
-  if (left <= 0) {
+  if (left <= 0 && !S.timeUp) {
+    S.timeUp = true; S.paused = true;
     S.events.push({ t: Date.now() - S.t0, type: 'time_up', detail: '' });
     showModal([tile('clock', 'tl-md mx-auto mb-3.5'), h('div', { class: 'text-[17px] font-bold text-navy', text: 'អស់ម៉ោងហើយ!' }), h('div', { class: 'mt-2 text-[14px] text-muted leading-relaxed', text: 'កំពុងដាក់ចម្លើយរបស់អ្នកដោយស្វ័យប្រវត្តិ…' })]);
-    submit(true);
+    // A whole class hits 0:00 together; a random 0–8 s delay keeps Apps Script under its concurrency limit
+    // (the server allows a 90 s grace period, so this is never marked late).
+    setTimeout(function () { submit(true); }, Math.floor(Math.random() * 8000));
   }
 }
 function onTick() {
@@ -983,8 +990,8 @@ function submit(auto) {
 function send(n) {
   mount(card([head('កំពុងដាក់ចម្លើយ…', 'សូមកុំបិទទំព័រនេះ។', 'clock')]));
   api('submitExam', S.payload).then(done).catch(function (e) {
-    if (e.network && n < 3) setTimeout(function () { send(n + 1); }, 1500 * (n + 1));
-    else if (/រវល់/.test(e.message) && n < 6) setTimeout(function () { send(n + 1); }, 1500 * (n + 1) + Math.floor(Math.random() * 1500));
+    var wait = Math.min(15000, 1500 * Math.pow(1.6, n)) + Math.floor(Math.random() * 2000);   // ~1.5 s … 15 s + jitter
+    if ((e.network || /រវល់/.test(e.message)) && n < 9) setTimeout(function () { send(n + 1); }, wait);
     else if (/រួចហើយ/.test(e.message)) done({ submitted: true });
     else { closeModal(); showError(e.message, function () { send(0); }); }
   });
