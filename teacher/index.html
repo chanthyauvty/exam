@@ -187,6 +187,26 @@ body{background:#f6f8fb!important}
 .lg-spin{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:lgspin .8s linear infinite}
 @keyframes lgspin{to{transform:rotate(360deg)}}
 .lg-foot{background:#fff;border-top:1px solid #e6eaf0;color:#5b6577;font-size:14px;padding:16px 0 calc(16px + env(safe-area-inset-bottom))}
+/* ---- Home decoration: hero banner, icon accents ---- */
+.hero{position:relative;overflow:hidden;border-radius:24px;background:#0f2a4a;color:#fff;padding:24px 22px;box-shadow:0 18px 40px -26px rgba(15,42,74,.7)}
+@media (min-width:640px){.hero{padding:30px 32px}}
+.hero:before{content:'';position:absolute;right:-70px;top:-90px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(60,207,159,.35),rgba(60,207,159,0) 70%)}
+.hero:after{content:'';position:absolute;left:38%;bottom:-120px;width:300px;height:300px;border-radius:50%;border:40px solid rgba(255,255,255,.04)}
+.hero-meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:13.5px;color:#b8c7d9}
+.hero-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border-radius:99px;background:rgba(60,207,159,.16);color:#bff0dd;font-weight:600}
+.hero-chip:before{content:'';width:7px;height:7px;border-radius:50%;background:#3ccf9f}
+.hero-title{font-size:28px;line-height:1.5;font-weight:700;margin:10px 0 2px}
+@media (min-width:768px){.hero-title{font-size:32px}}
+.hero-sub{margin:0;font-size:15px;color:#d5e0ec}
+.hero-btn{height:48px;padding:0 22px;border:0;border-radius:12px;background:#fff;color:#0f2a4a;font:inherit;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 8px 18px -10px rgba(0,0,0,.45);width:100%}
+@media (min-width:640px){.hero-btn{width:auto}}
+.hero-btn:hover{background:#e8f8f2}
+.st-ic{width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;margin-bottom:6px}
+.st-ic svg,.row-ic svg{width:16px;height:16px}
+.row-ic{width:36px;height:36px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.ic-navy{background:#eef3f9}.ic-green{background:#e8f8f2}.ic-blue{background:#eaf2fb}.ic-amber{background:#fff4e5}.ic-gray{background:#f1f5f9}
+.sec-title{font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}
+.sec-title:before{content:'';width:4px;height:16px;border-radius:4px;background:#1fae82}
 /* ---- Teacher home (clean, landing-page style) ---- */
 .hm-pill{display:inline-flex;align-items:center;gap:8px;padding:5px 13px;border-radius:99px;background:#e8f8f2;color:#0f2a4a;font-size:12.5px;font-weight:600}
 .hm-pill i{width:7px;height:7px;border-radius:50%;background:#1fae82}
@@ -853,6 +873,12 @@ function examRow(e, actions) {
 }
 function emptyBox(text) { return h('div', { class: 'border border-dashed border-line rounded-xl p-6 text-center text-sm text-muted' }, text); }
 
+function khDate(d) {
+  var D = ['អាទិត្យ', 'ច័ន្ទ', 'អង្គារ', 'ពុធ', 'ព្រហស្បតិ៍', 'សុក្រ', 'សៅរ៍'];
+  var M = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
+  var k = function (n) { return String(n).replace(/[0-9]/g, function (x) { return '០១២៣៤៥៦៧៨៩'.charAt(+x); }); };
+  return 'ថ្ងៃ' + D[d.getDay()] + ' ទី' + k(d.getDate()) + ' ' + M[d.getMonth()] + ' ' + k(d.getFullYear());
+}
 function viewHome() {
   // Calm home: greeting + one button, one stats strip, "to do now", recent exams. Everything else lives in the tabs.
   var open = S.exams.filter(function (e) { return e.status === 'Open'; });
@@ -863,21 +889,27 @@ function viewHome() {
   var me = S.me || {};
   var wrap = h('div', { class: 'max-w-3xl mx-auto space-y-7' });
 
-  wrap.append(h('div', { class: 'flex flex-wrap items-center justify-between gap-3 pt-1' },
-    h('div', { class: 'min-w-0' },
-      h('h1', { class: 'calm-title' }, 'សួស្តី ', h('span', { class: 'hm-hl' }, me.full_name || 'លោកគ្រូ អ្នកគ្រូ')),
-      h('p', { class: 'hm-sub' }, me.school_name || 'ផ្ទាំងគ្រូ')),
-    btn('+ ការប្រឡងថ្មី', 'primary', function () { examModal(null); }, 'hm-btn w-full sm:w-auto')));
+  var status = !S.exams.length ? 'ចាប់ផ្ដើមដោយបង្កើតការប្រឡងដំបូងរបស់អ្នក។'
+    : open.length ? ('មានការប្រឡង ' + open.length + ' កំពុងបើក' + (pend ? ' · ' + pend + ' ចម្លើយរង់ចាំពិនិត្យ' : '') + '។')
+    : pend ? (pend + ' ចម្លើយរង់ចាំការពិនិត្យរបស់អ្នក។') : 'គ្មានការប្រឡងកំពុងបើកទេ។ ថ្ងៃនេះស្ងប់ស្ងាត់ 🌿';
+  wrap.append(h('section', { class: 'hero' },
+    h('div', { class: 'relative z-[1] flex flex-wrap items-end justify-between gap-4' },
+      h('div', { class: 'min-w-0' },
+        h('div', { class: 'hero-meta' }, h('span', { class: 'hero-chip' }, me.school_name || 'ផ្ទាំងគ្រូ'), h('span', null, khDate(new Date()))),
+        h('h1', { class: 'hero-title' }, 'សួស្តី ', me.full_name || 'លោកគ្រូ អ្នកគ្រូ', ' 👋'),
+        h('p', { class: 'hero-sub' }, status)),
+      h('button', { type: 'button', class: 'hero-btn', onclick: function () { examModal(null); } }, '+ ការប្រឡងថ្មី'))));
   if (window.appInstallSlot) wrap.append(window.appInstallSlot('md:hidden'));
 
-  var stat = function (value, label, tone, onclick) {
-    return h('button', { type: 'button', class: 'hm-stat', onclick: onclick }, h('b', { class: tone || '' }, String(value)), h('span', null, label));
+  var stat = function (ic, bg, value, label, tone, onclick) {
+    return h('button', { type: 'button', class: 'hm-stat', onclick: onclick },
+      h('span', { class: 'st-ic ' + bg }, icon(ic)), h('b', { class: tone || '' }, String(value)), h('span', null, label));
   };
   wrap.append(h('div', { class: 'hm-card hm-stats' },
-    stat(S.exams.length, 'ការប្រឡង', '', function () { goList('exams'); }),
-    stat(open.length, 'កំពុងបើក', open.length ? 'text-[#11795a]' : '', function () { goList('exams'); }),
-    stat(subs, 'ការដាក់ឆ្លើយ', '', function () { goList('results'); }),
-    stat(pend, 'រង់ចាំពិនិត្យ', pend ? 'text-[#b45309]' : '', function () { goList('grading'); })));
+    stat('exam', 'ic-navy', S.exams.length, 'ការប្រឡង', '', function () { goList('exams'); }),
+    stat('open', 'ic-green', open.length, 'កំពុងបើក', open.length ? 'text-[#11795a]' : '', function () { goList('exams'); }),
+    stat('students', 'ic-blue', subs, 'ការដាក់ឆ្លើយ', '', function () { goList('results'); }),
+    stat('clock', 'ic-amber', pend, 'រង់ចាំពិនិត្យ', pend ? 'text-[#b45309]' : '', function () { goList('grading'); })));
 
   if (!S.exams.length) {
     var step = function (n, t, d) {
@@ -911,13 +943,13 @@ function viewHome() {
 function hmSection(title, count, body, action) {
   return h('section', null,
     h('div', { class: 'flex items-center justify-between gap-2 mb-2 px-1' },
-      h('h2', { class: 'font-bold text-[15px] flex items-center gap-2' }, title, count ? h('span', { class: 'hm-count' }, count) : null), action || null),
+      h('h2', { class: 'sec-title' }, title, count ? h('span', { class: 'hm-count' }, count) : null), action || null),
     h('div', { class: 'hm-card px-4' }, body));
 }
 function hmRow(e, meta, onclick, right) {
-  var dot = { Open: '#1fae82', Draft: '#2d6cb5', Closed: '#94a3b8' }[e.status] || '#94a3b8';
+  var st = { Open: ['open', 'ic-green'], Draft: ['exam', 'ic-blue'], Closed: ['exam', 'ic-gray'] }[e.status] || ['exam', 'ic-gray'];
   return h('div', { class: 'hm-row', role: 'button', tabindex: '0', onclick: onclick, onkeydown: function (ev) { if (ev.key === 'Enter') onclick(); } },
-    h('span', { class: 'hm-dot', style: 'background:' + dot }),
+    h('span', { class: 'row-ic ' + st[1] }, icon(st[0])),
     h('div', { class: 'min-w-0 flex-1' }, h('div', { class: 'font-semibold truncate' }, e.title), h('div', { class: 'text-[12.5px] text-muted truncate' }, meta)),
     right || null);
 }
