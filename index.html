@@ -15,7 +15,7 @@
 <script>if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {}); });</script>
 <title>ប្រព័ន្ធប្រឡងអនឡាញ</title>
 <script src="https://cdn.tailwindcss.com"></script>
-<script>tailwind.config={theme:{extend:{colors:{navy:{DEFAULT:'#0f2a4a',700:'#173b66',500:'#2d6cb5',50:'#f5f7fa'},mint:{DEFAULT:'#3ccf9f',600:'#1fae82',100:'#e8f8f2'},line:'#e6eaf0',muted:'#5b6577'}}}};</script>
+<script>tailwind.config={theme:{extend:{colors:{navy:{DEFAULT:'#0f2a4a',700:'#173b66',500:'#173b66',50:'#f5f7fa'},mint:{DEFAULT:'#3ccf9f',600:'#1fae82',100:'#e8f8f2'},line:'#e6eaf0',muted:'#5b6577'}}}};</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -27,16 +27,16 @@
    ========================================================================== */
 :root{
   --n:#0f2a4a;        /* navy — text, primary buttons */
-  --n-700:#173b66; --n-500:#2d6cb5;
+  --n-700:#173b66; --n-500:#173b66;
   --mu:#5b6577;       /* muted text */
   --li:#6b7280;       /* light text / placeholders */
   --bd:#e6eaf0;       /* borders */
   --sf:#f5f7fa;       /* soft surface */
   --a:#1fae82;        /* mint accent */
   --a-300:#3ccf9f; --a1:#e8f8f2;
-  --blue:#1f8fd1;
-  --ok:#12805c; --ok-bg:#e8f8f2; --warn-bg:#fff4e5; --err:#be123c; --err-bg:#fff1f2;
-  --warn:#b45309; --danger:#e11d48;
+  --blue:#173b66;
+  --ok:#12805c; --ok-bg:#e8f8f2; --warn-bg:#fbf3df; --err:#be123c; --err-bg:#fff1f2;
+  --warn:#8a6410; --danger:#e11d48;
   --r-sm:10px; --r:14px; --r-lg:18px; --r-xl:22px;
 }
 body{font-family:"Kantumruy Pro","Khmer OS Battambang",system-ui,sans-serif;background:#fff;color:var(--n);-webkit-font-smoothing:antialiased}
@@ -61,7 +61,7 @@ body{font-family:"Kantumruy Pro","Khmer OS Battambang",system-ui,sans-serif;back
 /* Cards & panels */
 .card{background:#fff;border:1px solid var(--bd);border-radius:var(--r-lg);padding:16px}
 .card-raised{box-shadow:0 20px 40px -24px rgba(15,42,74,.25)}
-.panel-navy{border-radius:var(--r-xl);background:linear-gradient(150deg,#1d4a7d,var(--n-700) 40%,var(--n));color:#fff;padding:20px}
+.panel-navy{border-radius:var(--r-xl);background:linear-gradient(150deg,#173b66,var(--n-700) 40%,var(--n));color:#fff;padding:20px}
 .panel-navy .muted{color:#9fb4cc}
 
 /* Input with leading icon */
@@ -78,9 +78,9 @@ body{font-family:"Kantumruy Pro","Khmer OS Battambang",system-ui,sans-serif;back
 /* Badges */
 .badge{border-radius:99px;padding:2px 9px;font-size:11px;font-weight:700;white-space:nowrap}
 .badge-open{background:var(--a1);color:var(--a)}      /* កំពុងបើក */
-.badge-draft{background:#eef3f9;color:var(--n-500)}   /* ព្រាង */
+.badge-draft{background:#eef2f7;color:var(--n-500)}   /* ព្រាង */
 .badge-closed{background:#f1f5f9;color:var(--mu)}     /* បានបិទ */
-.badge-review{background:#fff4e5;color:var(--warn)}   /* រង់ចាំពិនិត្យ */
+.badge-review{background:#fbf3df;color:var(--warn)}   /* រង់ចាំពិនិត្យ */
 .live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--a);background:var(--a1);border-radius:99px;padding:3px 10px}
 .live i{width:7px;height:7px;border-radius:50%;background:var(--a);animation:pulse 1.6s infinite}
 @keyframes pulse{50%{opacity:.25}}
@@ -96,7 +96,7 @@ body{font-family:"Kantumruy Pro","Khmer OS Battambang",system-ui,sans-serif;back
 .option .letter{flex:none;width:28px;height:28px;border-radius:10px;text-align:center;line-height:28px;font-size:13px;background:linear-gradient(145deg,#fff,#eef2f6);box-shadow:3px 3px 7px rgba(15,42,74,.12),-2px -2px 5px #fff}
 .option.selected{border-color:var(--a);background:var(--a1);font-weight:700}
 .option.selected .letter{background:linear-gradient(135deg,var(--a-300),var(--blue));color:#fff;box-shadow:none}
-.read-lock{display:flex;align-items:center;gap:8px;border-radius:12px;background:#fff8eb;color:#b45309;padding:9px 11px;font-size:12.5px;font-weight:600}
+.read-lock{display:flex;align-items:center;gap:8px;border-radius:12px;background:#fbf3df;color:#8a6410;padding:9px 11px;font-size:12.5px;font-weight:600}
 
 /* Teacher sidebar */
 .nav-item{display:flex;align-items:center;gap:10px;border:0;background:none;font:inherit;color:var(--mu);padding:7px 8px;border-radius:12px;cursor:pointer;width:100%;text-align:left}
@@ -237,7 +237,7 @@ button,nav,.nav-item{-webkit-user-select:none;user-select:none}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2fbf8f"/><stop offset="1" stop-color="#12805c"/></linearGradient><linearGradient id="gn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2d6cb5"/><stop offset="1" stop-color="#0f2a4a"/></linearGradient><linearGradient id="gw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#e11d48"/></linearGradient></defs></svg>
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2fbf8f"/><stop offset="1" stop-color="#12805c"/></linearGradient><linearGradient id="gn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#173b66"/><stop offset="1" stop-color="#0f2a4a"/></linearGradient><linearGradient id="gw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d4a64a"/><stop offset="1" stop-color="#8a6410"/></linearGradient></defs></svg>
 <div id="app"></div>
 <div id="wm" style="position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:40;display:none"></div>
 <div id="modal"></div>
@@ -862,7 +862,7 @@ function updateClock() {
   if (!S.started || S.finished) return;
   var left = (S.endAt - performance.now()) / 1000;
   UI.timerText.textContent = fmt(left);
-  UI.timer.style.background = left <= 60 ? 'linear-gradient(135deg,#f43f5e,#e11d48)' : '';
+  UI.timer.style.background = left <= 60 ? 'linear-gradient(135deg,#b3820f,#e11d48)' : '';
   if (left <= 0) {
     S.events.push({ t: Date.now() - S.t0, type: 'time_up', detail: '' });
     showModal([tile('clock', 'tl-md mx-auto mb-3.5'), h('div', { class: 'text-[17px] font-bold text-navy', text: 'អស់ម៉ោងហើយ!' }), h('div', { class: 'mt-2 text-[13px] text-muted leading-relaxed', text: 'កំពុងដាក់ចម្លើយរបស់អ្នកដោយស្វ័យប្រវត្តិ…' })]);
