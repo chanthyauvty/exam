@@ -15,7 +15,7 @@
 <script>if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {}); });</script>
 <title>ប្រព័ន្ធប្រឡងអនឡាញ</title>
 <script src="https://cdn.tailwindcss.com"></script>
-<script>tailwind.config={theme:{extend:{colors:{navy:{DEFAULT:'#0f2a4a',700:'#173b66',500:'#2d6cb5',50:'#f5f7fa'},mint:{DEFAULT:'#3ccf9f',600:'#1fae82',100:'#e8f8f2'},line:'#e6eaf0',muted:'#64748b'}}}};</script>
+<script>tailwind.config={theme:{extend:{colors:{navy:{DEFAULT:'#0f2a4a',700:'#173b66',500:'#2d6cb5',50:'#f5f7fa'},mint:{DEFAULT:'#3ccf9f',600:'#1fae82',100:'#e8f8f2'},line:'#e6eaf0',muted:'#5b6577'}}}};</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -28,14 +28,15 @@
 :root{
   --n:#0f2a4a;        /* navy — text, primary buttons */
   --n-700:#173b66; --n-500:#2d6cb5;
-  --mu:#64748b;       /* muted text */
-  --li:#94a3b8;       /* light text / placeholders */
+  --mu:#5b6577;       /* muted text */
+  --li:#6b7280;       /* light text / placeholders */
   --bd:#e6eaf0;       /* borders */
   --sf:#f5f7fa;       /* soft surface */
   --a:#1fae82;        /* mint accent */
   --a-300:#3ccf9f; --a1:#e8f8f2;
   --blue:#1f8fd1;
-  --warn:#d97706; --danger:#e11d48;
+  --ok:#12805c; --ok-bg:#e8f8f2; --warn-bg:#fff4e5; --err:#be123c; --err-bg:#fff1f2;
+  --warn:#b45309; --danger:#e11d48;
   --r-sm:10px; --r:14px; --r-lg:18px; --r-xl:22px;
 }
 body{font-family:"Noto Sans Khmer","Khmer OS Battambang",system-ui,sans-serif;background:#fff;color:var(--n);-webkit-font-smoothing:antialiased}
@@ -50,8 +51,8 @@ body{font-family:"Noto Sans Khmer","Khmer OS Battambang",system-ui,sans-serif;ba
 
 /* Buttons */
 .btn{border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:600;cursor:pointer;transition:filter .15s,background .15s}
-.btn-primary{background:linear-gradient(135deg,var(--n-700),var(--n));color:#fff;box-shadow:0 8px 16px -8px rgba(15,42,74,.6)}
-.btn-primary:hover{filter:brightness(1.12)}
+.btn-primary{background:var(--n);color:#fff;box-shadow:0 1px 2px rgba(15,42,74,.25)}
+.btn-primary:hover{background:var(--n-700)}
 .btn-ghost{background:#fff;color:var(--n);border:1px solid var(--bd)}
 .btn-ghost:hover{background:var(--sf)}
 .btn-ai{background:linear-gradient(135deg,var(--a-300),var(--blue));color:#fff}
@@ -109,9 +110,9 @@ html,body{margin:0;font-family:'Noto Sans Khmer',system-ui,sans-serif;background
 .btn{width:auto}
 .qchip{flex:none}
 .lg{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}.lg i{width:18px;height:18px;border-radius:5px;background:#0f2a4a;position:relative}.lg i:after{content:'';position:absolute;right:-3px;bottom:-3px;width:8px;height:8px;border-radius:3px;background:#1fae82;border:2px solid #fff}
-.rl{list-style:none;margin:0;padding:0}.rl li{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#64748b;line-height:1.7;margin-bottom:8px}.rl svg{width:16px;height:16px;flex:none;margin-top:4px}
+.rl{list-style:none;margin:0;padding:0}.rl li{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#5b6577;line-height:1.7;margin-bottom:8px}.rl svg{width:16px;height:16px;flex:none;margin-top:4px}
 .scr{margin:18px auto 0;width:130px;height:130px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(145deg,#fff,#eef2f6);box-shadow:8px 8px 18px rgba(15,42,74,.12),-6px -6px 14px #fff}
-.scr b{font-size:28px}.scr span{font-size:12px;color:#64748b}
+.scr b{font-size:28px}.scr span{font-size:12px;color:#5b6577}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea{-webkit-user-select:text;user-select:text}
 canvas{display:block;max-width:100%}
@@ -120,7 +121,7 @@ body{overflow-x:hidden}
 @media (max-width:640px){input,textarea,select{font-size:16px!important}}
 @media print{body{display:none!important}}
 /* ---- Landing page (min 14px text, roomy Khmer line-height) ---- */
-.land{min-height:100vh;background:#fff;display:flex;flex-direction:column;line-height:1.8}
+.land{min-height:100vh;background:#f6f8fb;display:flex;flex-direction:column;line-height:1.8}
 .land main{flex:1}
 .land-wrap{max-width:1140px;margin:0 auto;padding:0 20px;width:100%;box-sizing:border-box}
 .land-top{border-bottom:1px solid #e6eaf0;background:#fff;position:sticky;top:0;z-index:20}
@@ -130,31 +131,37 @@ body{overflow-x:hidden}
 .land-logo i:after{content:'';position:absolute;right:-3px;bottom:-3px;width:11px;height:11px;border-radius:3px;background:#4caf86;border:2px solid #fff}
 .land-link{font-size:14px;font-weight:600;color:#475569;text-decoration:none;padding:6px 2px}
 .land-link:hover{color:#0f2a4a;text-decoration:underline}
-.land-grid{display:grid;grid-template-columns:1fr;gap:40px;padding-top:28px;padding-bottom:40px}
-@media (min-width:1024px){.land-grid{grid-template-columns:minmax(0,1.25fr) minmax(0,.8fr);align-items:center;gap:56px;padding-top:56px;padding-bottom:56px}}
+.land-hero{padding-top:28px}
+@media (min-width:1024px){.land-hero{padding-top:48px}}
+.land-grid{display:grid;grid-template-columns:1fr;gap:32px;padding-bottom:40px}
+@media (min-width:1024px){.land-grid{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:start;gap:48px;padding-bottom:56px}}
+.land-form{display:flex;flex-direction:column;gap:16px;min-height:236px}
+.land-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:15px;color:#0f2a4a}
+.land-list li{display:flex;align-items:center;gap:10px}.land-list svg{width:20px;height:20px;flex:none}
 .land-pill{display:inline-flex;align-items:center;gap:8px;padding:5px 14px;border-radius:99px;background:#e8f8f2;color:#0f2a4a;font-size:14px;font-weight:600}
 .land-pill i{width:7px;height:7px;border-radius:50%;background:#1fae82}
 .land-title{font-size:48px;line-height:1.5;font-weight:700;margin:14px 0 4px;letter-spacing:-.3px}
 @media (min-width:640px){.land-title{font-size:64px}}
 .land-hl{background:linear-gradient(transparent 60%,#d3f1e6 60%,#d3f1e6 90%,transparent 90%)}
 .land-sub{font-size:17px;color:#475569;margin:0 0 22px}
-.land-card{background:#fff;border:1px solid #e6eaf0;border-radius:22px;padding:20px 22px 24px;box-shadow:0 24px 48px -30px rgba(15,42,74,.35);max-width:560px}
+.land-card{background:#fff;border:1px solid #e6eaf0;border-radius:22px;padding:20px 22px 24px;box-shadow:0 12px 32px -24px rgba(15,42,74,.3);max-width:560px}
 @media (min-width:640px){.land-card{padding:24px 28px 28px}}
 .land-tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:#f5f7fa;border:1px solid #e6eaf0;margin-bottom:18px}
-.land-tab{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 16px;border-radius:10px;border:0;background:transparent;font:inherit;font-size:15px;color:#64748b;cursor:pointer}
+.land-tab{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 16px;border-radius:10px;border:0;background:transparent;font:inherit;font-size:15px;color:#5b6577;cursor:pointer}
 .land-tab svg{width:18px;height:18px}
 .land-tab.on{background:#fff;color:#0f2a4a;font-weight:700;box-shadow:0 4px 12px -6px rgba(15,42,74,.3)}
 .lf-label{display:block;font-size:15px;font-weight:700;color:#0f2a4a;margin-bottom:6px}
-.lf-hint{font-size:14px;color:#64748b;margin-top:6px;line-height:1.7}
+.lf-hint{font-size:14px;color:#5b6577;margin-top:6px;line-height:1.7}
+.land-form>.lf-hint{margin-top:0}
 .lf-inp{width:100%;box-sizing:border-box;height:54px;border:1.5px solid #d5dde8;border-radius:12px;padding:0 16px;font:inherit;font-size:17px;color:#0f2a4a;background:#fff;outline:none}
 .lf-inp:focus{border-color:#0f2a4a;box-shadow:0 0 0 4px rgba(15,42,74,.08)}
 .lf-inp[aria-invalid]{border-color:#e11d48;box-shadow:0 0 0 4px rgba(225,29,72,.08)}
 .lf-code{text-transform:uppercase;letter-spacing:.12em;font-weight:600}
 .lf-err{display:flex;gap:8px;align-items:flex-start;font-size:15px;line-height:1.7;color:#be123c;background:#fff1f2;border:1px solid #fecdd3;border-radius:12px;padding:10px 14px}
 .lf-err:before{content:'!';flex:none;width:20px;height:20px;margin-top:3px;border-radius:50%;background:#e11d48;color:#fff;font-size:13px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
-input::placeholder,textarea::placeholder{color:#7b8798;opacity:1}
-.land-go{min-height:54px;padding:0 22px;border:0;border-radius:12px;background:linear-gradient(135deg,#173b66,#0f2a4a);color:#fff;font:inherit;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 12px 22px -12px rgba(15,42,74,.7);display:inline-flex;align-items:center;justify-content:center;gap:10px;text-decoration:none}
-.land-go:disabled{opacity:.85;cursor:wait}
+input::placeholder,textarea::placeholder{color:#6b7280;opacity:1}
+.land-go{min-height:54px;padding:0 22px;border:0;border-radius:12px;background:#0f2a4a;color:#fff;font:inherit;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 1px 2px rgba(15,42,74,.25);display:inline-flex;align-items:center;justify-content:center;gap:10px;text-decoration:none}
+.land-go:hover{background:#173b66}.land-go:disabled{opacity:.85;cursor:wait}
 .land-go:active{transform:translateY(1px)}
 .spin{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spin .8s linear infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -163,19 +170,19 @@ input::placeholder,textarea::placeholder{color:#7b8798;opacity:1}
 .land-feats svg{width:20px;height:20px;flex:none}
 .land-art{display:none}
 @media (min-width:1024px){.land-art{display:block}}
-.land-panel{background:linear-gradient(160deg,#2b4f7d,#0f2a4a 70%);border-radius:28px;padding:22px 26px 26px}
-.land-tag{display:inline-block;font-size:13px;font-weight:600;color:#dbe6f2;background:rgba(255,255,255,.12);border-radius:99px;padding:3px 12px;margin-bottom:14px}
+.land-panel{background:#e9eff6;border:1px solid #dde5ef;border-radius:22px;padding:20px 22px 22px}
+.land-tag{display:inline-block;font-size:13px;font-weight:600;color:#0f2a4a;background:#fff;border:1px solid #dde5ef;border-radius:99px;padding:2px 12px;margin-bottom:14px}
 .land-mock{background:#fff;border-radius:18px;padding:18px 20px}
-.land-live{font-size:12.5px;font-weight:600;color:#64748b;background:#f1f5f9;border-radius:99px;padding:2px 10px}
+.land-live{font-size:13px;font-weight:600;color:#5b6577;background:#f1f5f9;border-radius:99px;padding:2px 10px}
 .land-bars{display:flex;align-items:flex-end;gap:12px;height:110px;padding:14px 0 10px}
 .land-bar{width:100%;border-radius:4px;background:#e2e8f0}.land-bar.on{background:#0f2a4a}
 .land-av{width:28px;height:28px;border-radius:50%;border:1px solid #e6eaf0;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none}
-.land-ai{display:flex;align-items:center;gap:12px;margin-top:14px;color:#fff;padding:4px 2px}
-.land-spark{width:38px;height:38px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:17px;background:linear-gradient(135deg,#3ccf9f,#1f8fd1);flex:none}
-.land-foot{border-top:1px solid #e6eaf0;background:#f8fafc;color:#64748b;font-size:14px;padding:16px 0 calc(16px + env(safe-area-inset-bottom))}
+.land-ai{display:flex;align-items:center;gap:12px;margin-top:14px;color:#0f2a4a;padding:4px 2px}
+.land-spark{width:38px;height:38px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:17px;background:#12805c;flex:none}
+.land-foot{border-top:1px solid #e6eaf0;background:#fff;color:#5b6577;font-size:14px;padding:16px 0 calc(16px + env(safe-area-inset-bottom))}
 .rl li{font-size:14px!important;line-height:1.85!important}
 /* ---- App look: soft background, white surfaces, gentle page transition ---- */
-html,body{background:#f4f6fa!important}
+html,body{background:#f6f8fb!important}
 .page-in{animation:pageIn .22s ease-out}
 @keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.page-in{animation:none}}
@@ -184,12 +191,12 @@ html,body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
 button,nav,.nav-item{-webkit-user-select:none;user-select:none}
 .app-install{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border:1.5px dashed #3ccf9f;border-radius:16px;background:#f1fbf7;color:#0f2a4a;font:inherit;cursor:pointer}
 .app-install svg{width:34px;height:34px;flex:none}
-.app-install b{display:block;font-size:14px}.app-install small{display:block;font-size:12px;color:#64748b;font-weight:400}
+.app-install b{display:block;font-size:14px}.app-install small{display:block;font-size:12px;color:#5b6577;font-weight:400}
 .app-install-tip{margin-top:8px;font-size:12.5px;color:#475569;background:#f5f7fa;border-radius:12px;padding:10px 12px;line-height:1.8}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ccf9f"/><stop offset="1" stop-color="#1f8fd1"/></linearGradient><linearGradient id="gn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2d6cb5"/><stop offset="1" stop-color="#0f2a4a"/></linearGradient><linearGradient id="gw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#e11d48"/></linearGradient></defs></svg>
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2fbf8f"/><stop offset="1" stop-color="#12805c"/></linearGradient><linearGradient id="gn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2d6cb5"/><stop offset="1" stop-color="#0f2a4a"/></linearGradient><linearGradient id="gw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#e11d48"/></linearGradient></defs></svg>
 <div id="app"></div>
 <div id="wm" style="position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:40;display:none"></div>
 <div id="modal"></div>
@@ -395,25 +402,29 @@ function showLanding(msg, tab) {
   };
   var form;
   if (tab === 'student') {
-    form = h('div', { class: 'space-y-4' }, [
+    goBtn.className += ' mt-auto';   // same place as the teacher tab's button, so the card does not jump
+    form = h('div', { class: 'land-form' }, [
       askTeacher ? lfield('f-t', 'លេខកូដគ្រូ', t, 'មាននៅលើ QR ឬសួរគ្រូ · ឧទាហរណ៍៖ TLT9SF') : null,
+      (!askTeacher && !fromLink) ? h('div', { class: 'text-[14px] text-muted -mb-1' }, ['គ្រូ៖ ', h('b', { class: 'text-navy', text: S.t }), ' · ',
+        h('button', { type: 'button', class: 'underline', text: 'ប្ដូរ', on: { click: function () { S.editT = true; showLanding('', 'student'); } } })]) : null,
       lfield('f-c', 'កូដប្រឡង', c, 'គ្រូនឹងបង្ហាញកូដនៅក្នុងថ្នាក់ · ឧទាហរណ៍៖ AB12CD'),
-      err, goBtn,
-      (!askTeacher && !fromLink) ? h('div', { class: 'text-[14px] text-muted' }, ['គ្រូ៖ ', h('b', { class: 'text-navy', text: S.t }), ' · ',
-        h('button', { type: 'button', class: 'underline', text: 'ប្ដូរ', on: { click: function () { S.editT = true; showLanding('', 'student'); } } })]) : null]);
+      err, goBtn]);
     if (msg) showErrIn(err, msg);
   } else {
-    form = h('div', { class: 'space-y-4' }, [
-      h('p', { class: 'text-[15px] text-muted leading-[1.9]', text: 'បង្កើតការប្រឡង បញ្ចូលបញ្ជីសិស្ស ដាក់ពិន្ទុ និងមើលលទ្ធផល។ ចូលដោយអ៊ីមែលរបស់អ្នក ប្រព័ន្ធនឹងផ្ញើកូដ ៦ ខ្ទង់។' }),
-      BOOT.tu ? h('a', { href: BOOT.tu, target: '_top', rel: 'noopener', class: 'land-go w-full', text: 'ចូលផ្ទាំងគ្រូ →' }) : null]);
+    var pt = function (t) { return h('li', null, [icon('check-circle'), h('span', { text: t })]); };
+    form = h('div', { class: 'land-form' }, [
+      h('ul', { class: 'land-list' }, [pt('បង្កើតការប្រឡង និងបញ្ជីសិស្ស'), pt('ដាក់ពិន្ទុ (ស្វ័យប្រវត្តិ + Speed-Grader)'), pt('មើលលទ្ធផល និងវិភាគ')]),
+      h('div', { class: 'lf-hint', text: 'ចូលដោយអ៊ីមែល · ប្រព័ន្ធផ្ញើកូដ ៦ ខ្ទង់' }),
+      BOOT.tu ? h('a', { href: BOOT.tu, target: '_top', rel: 'noopener', class: 'land-go w-full mt-auto', text: 'ចូលផ្ទាំងគ្រូ →' }) : null]);
   }
   var cardEl = h('div', { class: 'land-card' }, [h('div', { class: 'land-tabs' }, [tabBtn('student', 'student', 'សិស្ស'), tabBtn('teacher', 'user', 'គ្រូ')]), form]);
 
   var feat = function (ic, label) { return h('li', null, [icon(ic), h('span', { text: label })]); };
-  var left = h('div', { class: 'land-left' }, [
+  var hero = h('div', { class: 'land-hero' }, [
     h('span', { class: 'land-pill' }, [h('i'), 'សម្រាប់សាលារៀន និងគ្រូបង្រៀន']),
     h('h1', { class: 'land-title' }, ['ប្រឡង', h('span', { class: 'land-hl', text: 'អនឡាញ' })]),
-    h('p', { class: 'land-sub', text: tab === 'student' ? 'បញ្ចូលកូដប្រឡង ហើយចាប់ផ្ដើមប្រឡង។' : 'ផ្ទាំងគ្រប់គ្រងសម្រាប់គ្រូបង្រៀន។' }),
+    h('p', { class: 'land-sub', text: 'បញ្ចូលកូដប្រឡង ហើយចាប់ផ្ដើមប្រឡង។' })]);
+  var left = h('div', { class: 'land-left' }, [
     cardEl,
     h('ul', { class: 'land-feats' }, [feat('shield-check', 'ការពារការបន្លំ'), feat('bolt', 'ពិន្ទុភ្លាមៗ'), feat('phone', 'ប្រឡងលើទូរស័ព្ទ')]),
     window.appInstallSlot ? window.appInstallSlot('mt-5 max-w-[560px]') : null]);
@@ -424,7 +435,7 @@ function showLanding(msg, tab) {
   var foot = h('footer', { class: 'land-foot' }, [h('div', { class: 'land-wrap flex flex-wrap items-center justify-between gap-2' }, [
     h('span', null, [h('b', { class: 'text-navy', text: SCHOOL_NAME }), ' · ប្រព័ន្ធប្រឡងអនឡាញ']),
     h('span', { text: 'ភ្លេចកូដ? សូមសួរគ្រូរបស់អ្នក។' })])]);
-  mount(h('div', { class: 'land page-in' }, [top, h('main', { class: 'land-wrap land-grid' }, [left, landArt()]), foot]));
+  mount(h('div', { class: 'land page-in' }, [top, h('main', { class: 'land-wrap' }, [hero, h('div', { class: 'land-grid' }, [left, landArt()])]), foot]));
   // Desktop only: on phones the keyboard would cover the page.
   if (tab === 'student' && finePointer()) setTimeout(function () { try { (askTeacher && !t.value ? t : c).focus({ preventScroll: true }); } catch (e) { /* ignore */ } }, 50);
 }
@@ -451,7 +462,7 @@ function landArt() {
         h('div', { class: 'pt-2 border-t border-line' }, rows.map(function (r) {
           return h('div', { class: 'flex items-center gap-3 text-[14px] py-1.5' }, [h('span', { class: 'land-av', text: r[0] }), h('span', { class: 'flex-1 text-muted', text: r[1] }), h('b', { text: r[2] + ' / ១០' })]);
         }))]),
-      h('div', { class: 'land-ai' }, [h('span', { class: 'land-spark', text: '✦' }), h('div', null, [h('b', { class: 'block text-[14px]', text: 'AI ជួយបង្កើតសំណួរ' }), h('span', { class: 'text-[13px] text-[#c8d6e6]', text: 'ពីមេរៀនរបស់គ្រូ ក្នុងពេលប៉ុន្មានវិនាទី' })])])])]);
+      h('div', { class: 'land-ai' }, [h('span', { class: 'land-spark', text: '✦' }), h('div', null, [h('b', { class: 'block text-[14px]', text: 'AI ជួយបង្កើតសំណួរ' }), h('span', { class: 'text-[14px] text-muted', text: 'ពីមេរៀនរបស់គ្រូ ក្នុងពេលប៉ុន្មានវិនាទី' })])])])]);
 }
 
 function loadInfo() { showLanding(); }
