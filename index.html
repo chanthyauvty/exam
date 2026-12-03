@@ -946,8 +946,18 @@ function onTick() {
 }
 
 // ---------------------------------------------------------------- strikes
+// On a phone/tablet, tapping an answer box opens the soft keyboard, and many browsers then fire window "blur"
+// or leave fullscreen. That is not the student leaving the exam: ignore those two while a text field has focus.
+// Switching app/tab (visibilitychange) and every desktop (fine pointer) case still count.
+function softKeyboardOpen(kind) {
+  if (kind !== 'blur' && kind !== 'fullscreen_exit') return false;
+  if (finePointer()) return false;
+  var a = document.activeElement;
+  return !!(a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT'));
+}
 function trigger(kind) {
   if (!S.started || S.finished || S.paused || S.lockStrike) return;
+  if (softKeyboardOpen(kind)) return;
   S.lockStrike = true; setTimeout(function () { S.lockStrike = false; }, 1500);
   strike(kind);
 }
