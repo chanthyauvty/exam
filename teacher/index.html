@@ -2569,9 +2569,61 @@ function importModal(sec) {
 //  VIEW: RESULTS
 // ============================================================================
 function openResults(exam) {
-  S.view = 'results'; S.res = { exam: exam, rows: null, mode: 'table', an: null, anLoading: false, th: { strong: 85, good: 65, mid: 50 }, filter: 'all', q: '' };
+  S.view = 'results'; S.res = { exam: exam, rows: null, mode: 'table', an: null, anLoading: false, th: { strong: 85, good: 65, mid: 50 }, filter: 'all', q: '', zero: {} };
+  var res = S.res;
+  try { res.zero = JSON.parse(localStorage.getItem('zero_cls_' + exam.exam_id)) || {}; } catch (e) { /* storage may be blocked */ }
   render();
-  safe(function () { return api('listSubmissions', exam.exam_id).then(function (rows) { S.res.rows = rows; render(); }); });
+  safe(function () {
+    return Promise.all([api('listSubmissions', exam.exam_id), api('listStudents'), api('listClasses')]).then(function (x) {
+      res.rows = x[0]; res.students = x[1]; res.classes = x[2]; render();
+    });
+  });
+}
+// Every name on the class list, in list order (class order, then roster order), with the submitted
+// result or 0 for those who did not sit. An exam is not tied to a class, so zeros are added only for
+// classes where someone sat (or the teacher ticked); results are never hidden. Off-list takers go last.
+function rosterResults(r) {
+  var groups = [], byId = {}, taken = {}, used = {};
+  (r.classes || []).forEach(function (c) { var g = { key: c.class_id, name: c.class_name, students: [], took: 0 }; groups.push(g); byId[c.class_id] = g; });
+  var none = { key: '', name: '', students: [], took: 0 };
+  (r.rows || []).forEach(function (x) { var k = String(x.student_id).toLowerCase(); (taken[k] = taken[k] || []).push(x); });
+  (r.students || []).forEach(function (s) {
+    var g = byId[s.class_id] || none;
+    g.students.push(s);
+    if (taken[String(s.student_id).toLowerCase()]) g.took++;
+  });
+  groups = groups.concat([none]).filter(function (g) { return g.students.length; });
+  var list = [], missing = [];
+  groups.forEach(function (g) {
+    g.on = (r.zero && r.zero[g.key] !== undefined) ? !!r.zero[g.key] : (g.took > 0 || groups.length === 1);
+    var no = 0;
+    g.students.forEach(function (s) {
+      var k = String(s.student_id).toLowerCase();
+      no++;
+      if (taken[k]) {
+        taken[k].forEach(function (x) { used[x.submission_id] = true; list.push(Object.assign({ no: no }, x)); });
+      } else if (g.on) {
+        var a = { no: no, absent: true, student_id: s.student_id, student_name: s.student_name, class_name: g.name, auto_score: 0, manual_score: 0, total_score: 0, grading_status: 'Not Taken', submitted_at: '', cheat: null };
+        list.push(a); missing.push(a);
+      }
+    });
+  });
+  var extra = 0;
+  (r.rows || []).forEach(function (x) { if (!used[x.submission_id]) list.push(Object.assign({ no: ++extra, offList: true }, x)); });
+  return { list: list, missing: missing, groups: groups };
+}
+function zeroPicker(r, groups) {
+  return h('div', { class: 'no-print zero-pick flex flex-wrap items-center gap-x-4 gap-y-2 hm-card p-3 mb-3 text-sm' },
+    h('b', null, 'ដាក់ ០ ឱ្យអ្នកមិនបានប្រឡង ក្នុងថ្នាក់៖'),
+    groups.map(function (g) {
+      var box = h('input', { type: 'checkbox', onchange: function () {
+        r.zero[g.key] = box.checked;
+        try { localStorage.setItem('zero_cls_' + r.exam.exam_id, JSON.stringify(r.zero)); } catch (e) { /* ignore */ }
+        render();
+      } });
+      box.checked = g.on;
+      return h('label', { class: 'flex items-center gap-1.5' }, box, h('span', null, (g.name || 'គ្មានថ្នាក់') + ' (ប្រឡង ' + g.took + '/' + g.students.length + ')'));
+    }));
 }
 function cheatBadges(c) {
   var out = [];
@@ -2595,29 +2647,31 @@ function viewResults() {
     }),
     btn('នាំចេញ CSV', 'ghost', exportCsv)));
   if (!r.rows) { root.append(h('p', { class: 'text-slate-500' }, 'កំពុងផ្ទុក…')); return root; }
-  if (!r.rows.length) { root.append(h('div', { class: 'bg-white border border-dashed border-navy-200 rounded-2xl p-10 text-center text-slate-500' }, 'មិនទាន់មានសិស្សដាក់ឆ្លើយទេ។')); return root; }
+  var m = rosterResults(r);
+  if (m.groups.length > 1) root.append(zeroPicker(r, m.groups));
+  if (!m.list.length) { root.append(h('div', { class: 'bg-white border border-dashed border-navy-200 rounded-2xl p-10 text-center text-slate-500' }, 'មិនទាន់មានសិស្សដាក់ឆ្លើយទេ។')); return root; }
   var seg = function (m, label) { return h('button', { type: 'button', class: 'px-4 py-1.5 text-sm ' + (r.mode === m ? 'bg-navy-800 text-white' : 'bg-white text-navy-800'), onclick: function () { r.mode = m; render(); } }, label); };
   root.append(h('div', { class: 'no-print inline-flex rounded-lg overflow-hidden border border-navy-200 mb-3' }, seg('table', 'តារាងលទ្ធផល'), seg('analysis', 'វិភាគ & ក្រុមសមត្ថភាព')));
   if (r.mode === 'analysis') { root.append(viewAnalysis(r)); return root; }
-  var avg = r.rows.reduce(function (s, x) { return s + x.total_score; }, 0) / r.rows.length;
-  var pending = r.rows.filter(function (x) { return x.grading_status === 'Needs Review'; }).length;
-  root.append(resultsCharts(r));
+  if (r.rows.length) root.append(resultsCharts(r));
   root.append(h('h2', { class: 'sec-title mb-2 px-1' }, 'តារាងលទ្ធផល'));
-  var hasCls = r.rows.some(function (x) { return x.class_name; });
+  if (m.missing.length) root.append(h('p', { class: 'text-sm text-slate-500 mb-2 px-1' }, 'ឈ្មោះសរុប ' + m.list.length + ' នាក់ · មិនបានប្រឡង ' + m.missing.length + ' នាក់ (ពិន្ទុ ០)។ ក្រាហ្វ និងពិន្ទុមធ្យម គិតតែអ្នកបានប្រឡង។'));
+  var hasCls = m.list.some(function (x) { return x.class_name; });
   var table = h('table', { class: 'w-full text-sm rtable' },
     h('thead', null, h('tr', { class: 'text-left text-slate-500 border-b border-navy-100' },
-      ['លេខសម្គាល់', 'ឈ្មោះ'].concat(hasCls ? ['ថ្នាក់'] : []).concat(['ស្វ័យប្រវត្តិ', 'ដោយដៃ', 'សរុប', 'ស្ថានភាព', 'ការត្រួតពិនិត្យ', 'ពេលដាក់', '']).map(function (t) { return h('th', { class: 'py-2 px-2 font-medium whitespace-nowrap' }, t); }))),
-    h('tbody', null, r.rows.map(function (x) {
-      return h('tr', { class: 'border-b border-navy-50 hover:bg-navy-50/40' },
+      ['ល.រ', 'លេខសម្គាល់', 'ឈ្មោះ'].concat(hasCls ? ['ថ្នាក់'] : []).concat(['ស្វ័យប្រវត្តិ', 'ដោយដៃ', 'សរុប', 'ស្ថានភាព', 'ការត្រួតពិនិត្យ', 'ពេលដាក់', '']).map(function (t) { return h('th', { class: 'py-2 px-2 font-medium whitespace-nowrap' }, t); }))),
+    h('tbody', null, m.list.map(function (x) {
+      return h('tr', { class: 'border-b border-navy-50 hover:bg-navy-50/40' + (x.absent ? ' row-absent' : '') },
+        h('td', { class: 'py-2 px-2 text-slate-500' }, x.no),
         h('td', { class: 'py-2 px-2 font-mono' }, x.student_id),
         h('td', { class: 'py-2 px-2' }, x.student_name),
         hasCls ? h('td', { class: 'py-2 px-2 whitespace-nowrap' }, x.class_name || '—') : null,
         h('td', { class: 'py-2 px-2' }, num(x.auto_score)), h('td', { class: 'py-2 px-2' }, num(x.manual_score)),
         h('td', { class: 'py-2 px-2 font-bold' }, num(x.total_score)),
-        h('td', { class: 'py-2 px-2' }, badge(GRADE_LABEL[x.grading_status] || x.grading_status, GRADE_CLASS[x.grading_status] || '')),
+        h('td', { class: 'py-2 px-2' }, x.absent ? badge('មិនបានប្រឡង', 'bg-[#f1f5f9] text-[#5b6577]') : badge(GRADE_LABEL[x.grading_status] || x.grading_status, GRADE_CLASS[x.grading_status] || '')),
         h('td', { class: 'py-2 px-2' }, h('div', { class: 'flex flex-wrap gap-1' }, cheatBadges(x.cheat))),
-        h('td', { class: 'py-2 px-2 whitespace-nowrap text-xs text-slate-500' }, fmtDate(x.submitted_at)),
-        h('td', { class: 'py-2 px-2' }, btn('មើល', 'ghost', function () { detailModal(x.submission_id); })));
+        h('td', { class: 'py-2 px-2 whitespace-nowrap text-xs text-slate-500' }, x.absent ? '—' : fmtDate(x.submitted_at)),
+        h('td', { class: 'py-2 px-2' }, x.absent ? null : btn('មើល', 'ghost', function () { detailModal(x.submission_id); })));
     })));
   labelCells(table);
   root.append(h('div', { class: 'hm-card overflow-x-auto p-2' }, table));
@@ -2644,8 +2698,9 @@ function viewAnalysis(r) {
     return h('p', { class: 'text-slate-500' }, 'កំពុងវិភាគ…');
   }
   var an = r.an;
+  var missing = rosterResults(r).missing;
   var classes = [];
-  an.students.forEach(function (s) { if (s.class_name && classes.indexOf(s.class_name) < 0) classes.push(s.class_name); });
+  an.students.concat(missing).forEach(function (s) { if (s.class_name && classes.indexOf(s.class_name) < 0) classes.push(s.class_name); });
   classes.sort();
   if (r.klass === undefined || (r.klass && classes.indexOf(r.klass) < 0)) r.klass = '';
   var autoMax = an.questions.reduce(function (s, q) { return s + (Number(q.points) || 0); }, 0);
@@ -2724,9 +2779,9 @@ function viewAnalysis(r) {
       return { s: s, pct: pct, group: agOf(pct, r.th), weak: weak };
     });
     var groups = { strong: [], good: [], mid: [], support: [] };
-    rows.forEach(function (x) { groups[x.group].push(x); });
-    Object.keys(groups).forEach(function (k) { groups[k].sort(function (a, b) { return b.pct - a.pct || String(a.s.student_name).localeCompare(String(b.s.student_name)); }); });
-    return { rows: rows, groups: groups };
+    rows.forEach(function (x) { groups[x.group].push(x); });   // keeps class-list order inside each group
+    var absent = missing.filter(function (s) { return !r.klass || s.class_name === r.klass; }).map(function (s) { return { s: s, pct: 0, group: 'absent', weak: [] }; });
+    return { rows: rows, groups: groups, absent: absent };
   }
   function toggle(k) { r.filter = (r.filter === k && k !== 'all') ? 'all' : k; paint(); }
   function paint() {
@@ -2739,7 +2794,8 @@ function viewAnalysis(r) {
         h('div', { class: 'text-xs text-slate-500' }, agRange(g.k, r.th)),
         h('div', { class: 'text-xs mt-1' }, g.role)));
     });
-    [{ k: 'all', t: 'ទាំងអស់ (' + m.rows.length + ')' }].concat(AG.map(function (g) { return { k: g.k, t: g.ico + ' ' + g.t + ' (' + m.groups[g.k].length + ')' }; })).forEach(function (f) {
+    [{ k: 'all', t: 'ទាំងអស់ (' + (m.rows.length + m.absent.length) + ')' }].concat(AG.map(function (g) { return { k: g.k, t: g.ico + ' ' + g.t + ' (' + m.groups[g.k].length + ')' }; }))
+      .concat(m.absent.length || r.filter === 'absent' ? [{ k: 'absent', t: 'មិនបានប្រឡង (' + m.absent.length + ')' }] : []).forEach(function (f) {
       chips.append(h('button', { type: 'button', class: 'px-3 py-1 rounded-full text-sm border ' + (r.filter === f.k ? 'bg-navy-800 text-white border-navy-800' : 'bg-white border-navy-200'), onclick: function () { toggle(f.k); } }, f.t));
     });
     paintTable(m);
@@ -2749,10 +2805,10 @@ function viewAnalysis(r) {
     clear(tableBox);
     var q = r.q.trim().toLowerCase();
     var isDefault = r.filter === 'all' && !q;
-    var list = m.rows.filter(function (x) {
+    var list = m.rows.concat(m.absent).filter(function (x) {
       return (r.filter === 'all' || x.group === r.filter) && (!q || String(x.s.student_name).toLowerCase().indexOf(q) >= 0 || String(x.s.student_id).toLowerCase().indexOf(q) >= 0);
     });
-    var gOf = function (k) { return AG.filter(function (g) { return g.k === k; })[0]; };
+    var gOf = function (k) { return k === 'absent' ? { ico: '–', t: 'មិនបានប្រឡង', badge: 'bg-[#f1f5f9] text-[#5b6577]', bar: '#c9d5e3', role: '—' } : AG.filter(function (g) { return g.k === k; })[0]; };
     var n = 0;
     function row(x) {
       var g = gOf(x.group);
@@ -2776,6 +2832,11 @@ function viewAnalysis(r) {
           h('b', null, g.ico + ' ក្រុម' + g.t), h('span', { class: 'text-slate-500 text-sm' }, ' (' + l.length + ' នាក់ · ' + agRange(g.k, r.th) + ')'))));
         l.forEach(function (x) { body.push(row(x)); });
       });
+      if (m.absent.length) {
+        body.push(h('tr', { class: 'bg-navy-50' }, h('td', { colspan: 7, class: 'py-2 px-3' },
+          h('b', null, 'មិនបានប្រឡង'), h('span', { class: 'text-slate-500 text-sm' }, ' (' + m.absent.length + ' នាក់ · ពិន្ទុ ០)'))));
+        m.absent.forEach(function (x) { body.push(row(x)); });
+      }
     } else {
       list.forEach(function (x) { body.push(row(x)); });
       if (!list.length) body.push(h('tr', null, h('td', { colspan: 7, class: 'py-6 text-center text-slate-500' }, 'រកមិនឃើញសិស្សតាមលក្ខខណ្ឌនេះទេ')));
@@ -2794,9 +2855,9 @@ function csvCell(v) {
   return '"' + s.replace(/"/g, '""') + '"';
 }
 function exportCsv() {
-  var rows = S.res.rows || [];
-  var lines = [['student_id', 'student_name', 'class', 'auto_score', 'manual_score', 'total_score', 'grading_status', 'strikes', 'auto_submitted', 'late', 'elapsed_seconds', 'submitted_at']];
-  rows.forEach(function (x) { lines.push([x.student_id, x.student_name, x.class_name || '', x.auto_score, x.manual_score, x.total_score, x.grading_status, x.cheat.strikes, x.cheat.auto_submitted ? 'yes' : 'no', x.cheat.late ? 'yes' : 'no', x.cheat.elapsed_seconds || '', x.submitted_at]); });
+  var rows = rosterResults(S.res).list;
+  var lines = [['no', 'student_id', 'student_name', 'class', 'auto_score', 'manual_score', 'total_score', 'grading_status', 'strikes', 'auto_submitted', 'late', 'elapsed_seconds', 'submitted_at']];
+  rows.forEach(function (x) { var c = x.cheat || {}; lines.push([x.no, x.student_id, x.student_name, x.class_name || '', x.auto_score, x.manual_score, x.total_score, x.grading_status, c.strikes || 0, c.auto_submitted ? 'yes' : 'no', c.late ? 'yes' : 'no', c.elapsed_seconds || '', x.submitted_at]); });
   var csv = lines.map(function (l) { return l.map(csvCell).join(','); }).join('\r\n');
   var ta = h('textarea', { class: 'inp font-mono text-xs', rows: 10, readOnly: true });
   ta.value = csv;
