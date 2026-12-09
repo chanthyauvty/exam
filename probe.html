@@ -11,7 +11,7 @@ body{margin:0;font:15px/1.5 "Kantumruy Pro","Noto Sans Khmer",sans-serif;backgro
 h1{font-size:18px;margin:0 0 6px}
 ol{margin:6px 0 10px;padding-left:20px}
 textarea{width:100%;box-sizing:border-box;font:16px sans-serif;padding:10px;border:1px solid #c9d3df;border-radius:10px;-webkit-user-select:text;user-select:text}
-.st{background:#0f2a4a;color:#fff;border-radius:12px;padding:8px 12px;font:13px/1.5 ui-monospace,Menlo,monospace;margin:10px 0}
+.st{white-space:pre-wrap;background:#0f2a4a;color:#fff;border-radius:12px;padding:8px 12px;font:13px/1.5 ui-monospace,Menlo,monospace;margin:10px 0}
 #log{background:#fff;border:1px solid #dfe4ea;border-radius:12px;padding:8px 10px;font:12.5px/1.55 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all;min-height:200px}
 button{font:inherit;border:1px solid #c9d3df;background:#fff;border-radius:10px;padding:8px 14px;margin-right:6px}
 b.r{color:#c2413b}
@@ -24,7 +24,8 @@ b.r{color:#c2413b}
 <li>ចុចប្រអប់ខាងក្រោម ហើយវាយអក្សរមួយចំនួន (ឱ្យក្ដារចុចបើក)។</li>
 <li>អូសពីគែមក្រោមឡើងលើ ឱ្យឃើញ app switcher ហើយទុក ៤ វិនាទី។ <b>កុំជ្រើស app ផ្សេង</b>។</li>
 <li>ចុចត្រឡប់មកទំព័រនេះវិញ។</li>
-<li>ធ្វើម្ដងទៀតដោយមិនបើកក្ដារចុច។ រួចថតអេក្រង់ទំព័រនេះផ្ញើមក។</li>
+<li>ធ្វើម្ដងទៀតដោយមិនបើកក្ដារចុច។</li>
+<li>ថតអេក្រង់ <b>ភ្លាមៗ</b> ក្រោយត្រឡប់មកវិញ (ឱ្យឃើញប្រអប់ខៀវដែលបង្ហាញតួលេខសរុប និងកំណត់ត្រាខាងលើ)។ សូមបើកទំព័រនេះក្នុង <b>Chrome</b> ឬ <b>Safari</b> ផ្ទាល់ មិនមែនក្នុង Telegram។</li>
 </ol>
 <textarea id="t" rows="2" placeholder="វាយទីនេះ"></textarea>
 <div class="st" id="now"></div>
@@ -35,27 +36,35 @@ b.r{color:#c2413b}
 <script>
 (function () {
   var t0 = performance.now(), L = document.getElementById('log'), N = document.getElementById('now'), n = 0;
-  function s() { return ((performance.now() - t0) / 1000).toFixed(1); }
+  function s() { var d = new Date(); return ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2) + ' (+' + ((performance.now() - t0) / 1000).toFixed(1) + ')'; }
   function log(m) { n++; var d = document.createElement('div'); d.textContent = s() + '  ' + m; L.insertBefore(d, L.firstChild); while (L.childNodes.length > 80) L.removeChild(L.lastChild); }
   var vv = window.visualViewport;
   function state() { return 'focus=' + document.hasFocus() + ' vis=' + document.visibilityState + ' inner=' + innerWidth + 'x' + innerHeight + (vv ? ' vv=' + Math.round(vv.width) + 'x' + Math.round(vv.height) + ' sc=' + vv.scale.toFixed(2) : ''); }
   log('ចាប់ផ្តើម ' + state());
   log('UA ' + navigator.userAgent);
-  [['window', window, ['blur', 'focus', 'pagehide', 'pageshow', 'resize', 'orientationchange', 'online', 'offline', 'beforeunload']],
-   ['document', document, ['visibilitychange', 'freeze', 'resume', 'fullscreenchange', 'webkitfullscreenchange', 'touchstart', 'touchend', 'touchcancel', 'pointercancel', 'focusin', 'focusout']]]
-    .forEach(function (g) { g[2].forEach(function (ev) { g[1].addEventListener(ev, function (e) { log(g[0] + ' ' + ev + (e.target && e.target.tagName && ev.indexOf('touch') !== 0 && ev !== 'resize' ? ' <' + e.target.tagName + '>' : '') + '  | ' + state()); }, true); }); });
+  var C = { blur: 0, focus: 0, visibilitychange: 0, pagehide: 0, pageshow: 0, freeze: 0, stall: 0 }, maxStall = 0;
+  // events of the window / document themselves (not of the fields inside)
+  [['window', window, ['blur', 'focus', 'pagehide', 'pageshow', 'resize', 'orientationchange', 'online', 'offline']],
+   ['document', document, ['visibilitychange', 'freeze', 'resume', 'fullscreenchange', 'webkitfullscreenchange', 'touchcancel', 'pointercancel']]]
+    .forEach(function (g) { g[2].forEach(function (ev) { g[1].addEventListener(ev, function (e) {
+      if (e.target !== g[1]) return;
+      if (C[ev] !== undefined) C[ev]++;
+      log('★ ' + g[0] + ' ' + ev + '  | ' + state()); }); }); });
+  // touches and fields, for context
+  ['touchstart', 'touchend'].forEach(function (ev) { document.addEventListener(ev, function () { log(ev); }, true); });
+  ['focusin', 'focusout'].forEach(function (ev) { document.addEventListener(ev, function (e) { log('field ' + ev + ' <' + e.target.tagName + '>  | ' + state()); }); });
   if (vv) ['resize', 'scroll'].forEach(function (ev) { vv.addEventListener(ev, function () { log('visualViewport ' + ev + '  | ' + state()); }); });
   // watch for changes that come without an event, and for stalls while another app is in front
   var last = state().replace(/ inner=.*/, ''), lastRaf = performance.now(), lastTick = performance.now();
-  function raf() { var now = performance.now(); if (now - lastRaf > 400) log('⚠ animation frame stalled ' + Math.round(now - lastRaf) + ' ms'); lastRaf = now; requestAnimationFrame(raf); }
+  function raf() { var now = performance.now(); if (now - lastRaf > 400) { C.stall++; maxStall = Math.max(maxStall, now - lastRaf); } if (now - lastRaf > 400) log('⚠ animation frame stalled ' + Math.round(now - lastRaf) + ' ms'); lastRaf = now; requestAnimationFrame(raf); }
   requestAnimationFrame(raf);
   setInterval(function () {
     var now = performance.now();
-    if (now - lastTick > 900) log('⚠ timer stalled ' + Math.round(now - lastTick) + ' ms');
+    if (now - lastTick > 900) { C.stall++; maxStall = Math.max(maxStall, now - lastTick); } if (now - lastTick > 900) log('⚠ timer stalled ' + Math.round(now - lastTick) + ' ms');
     lastTick = now;
     var cur = state().replace(/ inner=.*/, '');
     if (cur !== last) { log('ប្ដូរស្ថានភាព (គ្មាន event)  | ' + state()); last = cur; }
-    N.textContent = 'ឥឡូវ៖ ' + state() + '  · កំណត់ត្រា ' + n;
+    var d = new Date(); N.textContent = 'ម៉ោង ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2) + ' (+' + ((now - t0) / 1000).toFixed(0) + ' វិ)\n' + state() + '\nបានចាប់៖ window blur ' + C.blur + ' · focus ' + C.focus + ' · visibility ' + C.visibilitychange + ' · pagehide ' + C.pagehide + ' · pageshow ' + C.pageshow + ' · freeze ' + C.freeze + ' · គាំង ' + C.stall + ' (យូរបំផុត ' + Math.round(maxStall) + ' ms)';
   }, 250);
   document.getElementById('clr').addEventListener('click', function () { L.textContent = ''; n = 0; });
 })();
