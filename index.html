@@ -573,6 +573,8 @@ function showJoin(msg) {
     'ការប្រឡងដំណើរការពេញអេក្រង់។ ការចាកចេញពីអេក្រង់ ប្ដូរផ្ទាំង ឬប្ដូរកម្មវិធី ត្រូវបានរាប់ជាការព្រមាន។',
     'ការព្រមាន ១៖ ជូនដំណឹង។ ការព្រមាន ២៖ ចម្លើយទាំងអស់ត្រូវលុប ហើយត្រឡប់ទៅសំណួរទី ១ (ម៉ោងនៅតែរត់)។ ការព្រមាន ' + kh(info.max_strikes || 3) + '៖ ចាក់សោ និងដាក់ចម្លើយស្វ័យប្រវត្តិ។',
     'ហាមចម្លង បិទភ្ជាប់ ឬចុចកណ្ដុរស្ដាំ។ ការវាយបញ្ចូលរហ័សមិនធម្មតាត្រូវបានកត់ត្រា។'];
+  // iPhone/iPad send the page no signal at all while the app switcher is open, so only the phone itself can lock it.
+  if (touchDevice()) rules.push('លើទូរស័ព្ទ ឬ tablet៖ ទូរស័ព្ទមិនអាចប្រាប់ទំព័រនេះពេលអ្នកបើកកម្មវិធីផ្សេងបានទេ។ បើគ្រូស្នើ សូមបើក Guided Access (iPhone/iPad៖ ចុចប៊ូតុងចំហៀង ៣ ដង) ឬ Screen pinning (Android) មុនចុចចាប់ផ្ដើម។');
   var rulesEl = h('ul', { class: 'rl' }, rules.map(function (r) { return h('li', null, [icon('check-circle'), h('span', { text: r })]); }));
   var stat = function (ic, val, lab) { return h('div', { class: 'flex-1 bg-white/10 rounded-[14px] p-2.5 text-center' }, [h('span', { class: 'inline-block w-5 h-5' }, [icon(ic)]), h('b', { class: 'block text-[15px] mt-1', text: val }), h('span', { class: 'text-[11px] text-[#9fb4cc]', text: lab })]); };
   var panel = h('div', { class: 'panel-navy mt-6 mb-4' }, [
