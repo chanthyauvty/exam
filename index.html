@@ -637,13 +637,14 @@ function exitFS() {
 function beginExam(d) {
   if (d.student) { S.name = d.student.student_name; S.sid = d.student.student_id; }
   var prev = liveGet();
-  var same = !!(prev && prev.t === S.t && prev.code === S.code && prev.sid === S.sid);
+  S.attempt = Number(d.attempt) || 0;
+  var same = !!(prev && prev.t === S.t && prev.code === S.code && prev.sid === S.sid && (prev.attempt || 0) === S.attempt);
   var local = (same && prev.ans) ? prev.ans : {};
   // Server start time lives in CacheService (can be evicted): never give back time the student already used.
   var rem = d.remaining_seconds;
   if (same && prev.endWall) rem = Math.min(rem, Math.max(0, Math.round((prev.endWall - Date.now()) / 1000)));
   S.exam = d.exam; S.qs = d.questions; S.ans = Object.assign({}, d.saved_answers || {}, local); S.cur = 0;
-  liveSet({ t: S.t, code: S.code, sid: S.sid, name: S.name, title: d.exam.title, ans: S.ans, at: (prev && prev.at) || Date.now(), endWall: (same && prev.endWall) || (Date.now() + rem * 1000) }); S.readLeft = {}; S.strikes = Number(d.strikes) || 0; S.events = []; S.flags = [];
+  liveSet({ t: S.t, code: S.code, sid: S.sid, attempt: S.attempt, name: S.name, title: d.exam.title, ans: S.ans, at: (prev && prev.at) || Date.now(), endWall: (same && prev.endWall) || (Date.now() + rem * 1000) }); S.readLeft = {}; S.strikes = Number(d.strikes) || 0; S.events = []; S.flags = [];
   S.lastSaved = JSON.stringify(S.ans);
   if (S.strikes || Object.keys(S.ans).length) S.events.push({ t: 0, type: 'resume', detail: 'strikes ' + S.strikes + ', answers ' + Object.keys(S.ans).length });
   S.t0 = Date.now(); S.endAt = performance.now() + rem * 1000;
@@ -946,18 +947,24 @@ function onTick() {
 }
 
 // ---------------------------------------------------------------- strikes
-// On a phone/tablet, tapping an answer box opens the soft keyboard, and many browsers then fire window "blur"
-// or leave fullscreen. That is not the student leaving the exam: ignore those two while a text field has focus.
-// Switching app/tab (visibilitychange) and every desktop (fine pointer) case still count.
-function softKeyboardOpen(kind) {
-  if (kind !== 'blur' && kind !== 'fullscreen_exit') return false;
-  if (finePointer()) return false;
-  var a = document.activeElement;
-  return !!(a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT'));
+// Phones and tablets send window "blur" and leave fullscreen for things that are not leaving the exam: the soft
+// keyboard, a drop-down list, a pinch or an edge swipe. So on touch devices leaving fullscreen never counts, and a
+// blur counts only if the page is still without focus 2 s later. Switching app/tab (visibilitychange) always counts,
+// and desktops are as strict as before.
+function touchDevice() {
+  if (!finePointer()) return true;
+  return (navigator.maxTouchPoints || 0) > 1 && /Android|iPhone|iPad|iPod|Macintosh|Mobile/.test(navigator.userAgent || '');
 }
+function inAnswerBox() { var a = document.activeElement; return !!(a && /^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)); }
+function onBlur() {
+  if (!touchDevice()) return trigger('blur');
+  if (!S.started || S.finished || S.paused || S.lockStrike) return;
+  clearTimeout(S.blurT);
+  S.blurT = setTimeout(function () { if (!document.hidden && !document.hasFocus() && !inAnswerBox()) trigger('blur'); }, 2000);
+}
+function onFullscreenExit() { if (!touchDevice()) trigger('fullscreen_exit'); }
 function trigger(kind) {
   if (!S.started || S.finished || S.paused || S.lockStrike) return;
-  if (softKeyboardOpen(kind)) return;
   S.lockStrike = true; setTimeout(function () { S.lockStrike = false; }, 1500);
   strike(kind);
 }
@@ -1014,7 +1021,7 @@ function confirmSubmit() {
 function submit(auto) {
   if (S.finished) return;
   S.finished = true; clearInterval(S.tick); clearInterval(S.clock); clearInterval(S.saver);
-  S.payload = { t: S.t, code: S.code, exam_id: S.exam.exam_id, student_id: S.sid, student_name: S.name, answers: S.ans,
+  S.payload = { t: S.t, code: S.code, attempt: S.attempt, exam_id: S.exam.exam_id, student_id: S.sid, student_name: S.name, answers: S.ans,
     cheat: { strikes: S.strikes, auto_submitted: !!auto, events: S.events, typing_flags: S.flags } };
   exitFS();
   send(0);
@@ -1038,9 +1045,22 @@ function done(r) {
 
 // ---------------------------------------------------------------- anti-cheat listeners
 document.addEventListener('visibilitychange', function () { if (document.hidden) trigger('visibility'); });
-window.addEventListener('blur', function () { trigger('blur'); });
-document.addEventListener('fullscreenchange', function () { if (S.started && fsEl()) S.fsOK = true; if (S.fsOK && !fsEl()) trigger('fullscreen_exit'); });
-document.addEventListener('webkitfullscreenchange', function () { if (S.fsOK && !fsEl()) trigger('fullscreen_exit'); });
+window.addEventListener('blur', onBlur);
+document.addEventListener('fullscreenchange', function () { if (S.started && fsEl()) S.fsOK = true; if (S.fsOK && !fsEl()) onFullscreenExit(); });
+document.addEventListener('webkitfullscreenchange', function () { if (S.fsOK && !fsEl()) onFullscreenExit(); });
+// Pinching out past normal size opens the tab overview on iPhone/iPad, which counts as leaving. Block only that:
+// zooming in, and back out to normal size, still work.
+var pinchGap = 0;
+function normalSize() { var v = window.visualViewport; return !v || v.scale <= 1.02; }
+function fingerGap(t) { var x = t[0].clientX - t[1].clientX, y = t[0].clientY - t[1].clientY; return Math.sqrt(x * x + y * y); }
+document.addEventListener('touchstart', function (e) { pinchGap = e.touches.length === 2 ? fingerGap(e.touches) : 0; }, { passive: true });
+document.addEventListener('touchmove', function (e) {
+  if (!S.started || S.finished || e.touches.length !== 2) return;
+  var gap = fingerGap(e.touches);
+  if (normalSize() && gap < pinchGap && e.cancelable) e.preventDefault();
+  pinchGap = gap;
+}, { passive: false });
+document.addEventListener('gesturechange', function (e) { if (S.started && !S.finished && e.scale < 1 && normalSize() && e.cancelable) e.preventDefault(); }, { passive: false });
 document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 document.addEventListener('selectstart', function (e) { var t = e.target; if (!(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'))) e.preventDefault(); });
 document.addEventListener('dragstart', function (e) { e.preventDefault(); });

@@ -2671,7 +2671,9 @@ function viewResults() {
         h('td', { class: 'py-2 px-2' }, x.absent ? badge('មិនបានប្រឡង', 'bg-[#f1f5f9] text-[#5b6577]') : badge(GRADE_LABEL[x.grading_status] || x.grading_status, GRADE_CLASS[x.grading_status] || '')),
         h('td', { class: 'py-2 px-2' }, h('div', { class: 'flex flex-wrap gap-1' }, cheatBadges(x.cheat))),
         h('td', { class: 'py-2 px-2 whitespace-nowrap text-xs text-slate-500' }, x.absent ? '—' : fmtDate(x.submitted_at)),
-        h('td', { class: 'py-2 px-2' }, x.absent ? null : btn('មើល', 'ghost', function () { detailModal(x.submission_id); })));
+        h('td', { class: 'py-2 px-2' }, x.absent ? null : h('div', { class: 'flex gap-1 whitespace-nowrap' },
+          btn('មើល', 'ghost', function () { detailModal(x.submission_id); }),
+          btn('ប្រឡងឡើងវិញ', 'ghost', function () { retake(r.exam, x); }))));
     })));
   labelCells(table);
   root.append(h('div', { class: 'hm-card overflow-x-auto p-2' }, table));
@@ -2848,6 +2850,14 @@ function viewAnalysis(r) {
   }
   paint();
   return wrap;
+}
+function retake(exam, x) {
+  var note = exam.status === 'Open' ? '' : '\n\nការប្រឡងនេះមិនទាន់ «បើក» ទេ។ ត្រូវបើកវាសិន ទើបសិស្សចូលបាន។';
+  confirmBox('ឱ្យប្រឡងឡើងវិញ', 'ឱ្យ ' + x.student_name + ' (' + x.student_id + ') ប្រឡងឡើងវិញ?\n\nពិន្ទុចាស់ (' + num(x.total_score) + ') និងចម្លើយចាស់ នឹងដកចេញពីលទ្ធផល ហើយរក្សាទុកក្នុង Sheet របស់អ្នក ផ្ទាំង «Retakes»។ សិស្សចូលប្រឡងថ្មីដោយលេខសម្គាល់ដដែល ហើយបានម៉ោងពេញ។' + note, 'ឱ្យប្រឡងឡើងវិញ', true).then(function (ok) {
+    if (ok) safe(function () {
+      return api('allowRetake', x.submission_id).then(function () { toast(x.student_name + ' អាចប្រឡងឡើងវិញបានហើយ'); openResults(exam); });
+    });
+  });
 }
 function csvCell(v) {
   var s = String(v === null || v === undefined ? '' : v);
